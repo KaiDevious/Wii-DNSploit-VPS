@@ -15,7 +15,7 @@ Run from an SSH session as a sudo-capable user:
 sudo bash setup/bootstrap.sh
 ```
 
-The script installs Apache, deploys the repository's static marker page, enables the Wii DNSploit default virtual host, and allows SSH/HTTP through UFW if UFW is installed. Before changing sites, it saves the original enabled/disabled state and any pre-existing file with the same custom site name. Re-runs preserve the first snapshot.
+The script installs Apache, deploys the repository's static marker page, enables the Wii DNSploit default virtual host, and allows SSH/HTTP through UFW if UFW is installed. Before installing Apache or changing sites, it saves the original enabled/disabled state and any pre-existing file with the same custom site name. Re-runs preserve the first snapshot.
 
 ## Verify
 
