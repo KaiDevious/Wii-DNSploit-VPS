@@ -31,7 +31,6 @@ apt-get install -y apache2 curl ca-certificates
 SITE_NAME="000-wii-dnsploit-default.conf"
 SITE_AVAILABLE="/etc/apache2/sites-available/${SITE_NAME}"
 SITE_ENABLED="/etc/apache2/sites-enabled/${SITE_NAME}"
-DEFAULT_SITE="/etc/apache2/sites-available/000-default.conf"
 DEFAULT_ENABLED="/etc/apache2/sites-enabled/000-default.conf"
 DOCROOT="/var/www/wii-dnsploit-vps"
 BACKUP_DIR="/var/backups/wii-dnsploit-vps"
