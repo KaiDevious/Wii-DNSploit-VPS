@@ -49,7 +49,7 @@ jobs:
 
           tunnel_host=""
           for attempt in $(seq 1 60); do
-            tunnel_host="$(grep -Eo 'https?://[A-Za-z0-9.-]+\.serveo\.net' "$log" | sed -E 's#https?://##' | head -n 1 || true)"
+            tunnel_host="$(grep -Eo 'https://[A-Za-z0-9.-]+[.]serveousercontent[.]com' "$log" | sed -E 's#https://##' | head -n 1 || true)"
             if [ -n "$tunnel_host" ]; then break; fi
             if ! kill -0 "$tunnel_pid" 2>/dev/null; then
               echo "Serveo SSH process exited before announcing a hostname:"
