@@ -89,6 +89,12 @@ jobs:
           fi
 
           echo "Temporary Serveo hostname: $tunnel_host"
+          edge_ip="$(getent ahostsv4 "$tunnel_host" | awk 'NR==1 {print $1}')"
+          if [ -z "$edge_ip" ]; then
+            echo "Could not resolve the temporary Serveo hostname."
+            exit 1
+          fi
+          echo "Serveo edge IPv4: $edge_ip"
           set +e
           http_code="$(curl --noproxy '*' --silent --show-error --max-time 25 -H 'serveo-skip-browser-warning: true' --dump-header "$RUNNER_TEMP/headers" --output "$RUNNER_TEMP/body" --write-out '%{http_code}' "http://$tunnel_host/eula/049/en.html" 2>"$RUNNER_TEMP/curl-error")"
           curl_status=$?
@@ -106,13 +112,24 @@ jobs:
             exit 1
           fi
 
+          echo "Assigned-host request succeeded. Probe the same edge IP with the Wii's original hostname."
+          set +e
+          original_code="$(curl --noproxy '*' --silent --show-error --max-time 20 --resolve "cfh.wapp.wii.com:80:$edge_ip" --dump-header "$RUNNER_TEMP/original-headers" --output "$RUNNER_TEMP/original-body" --write-out '%{http_code}' "http://cfh.wapp.wii.com/eula/049/en.html" 2>"$RUNNER_TEMP/original-error")"
+          original_status=$?
+          set -e
+          echo "Original-host edge probe exit: $original_status; HTTP status: $original_code"
+          [ ! -f "$RUNNER_TEMP/original-headers" ] || cat "$RUNNER_TEMP/original-headers"
+          [ ! -s "$RUNNER_TEMP/original-error" ] || cat "$RUNNER_TEMP/original-error"
+          [ ! -f "$RUNNER_TEMP/original-body" ] || cat "$RUNNER_TEMP/original-body"
+          echo
+
           sleep 2
           echo "Backend-observed Host header(s):"
           sudo cat /tmp/serveo-request-host.log
-          if sudo grep -Fq 'cfh.wapp.wii.com' /tmp/serveo-request-host.log; then
-            echo "RESULT=PUBLIC_HTTP_AND_ORIGINAL_HOST_PASSED"
+          if [ "$original_status" -eq 0 ] && [ "$original_code" = "200" ] && grep -q 'WII-DNSPLOIT-VPS-HTTP-001' "$RUNNER_TEMP/original-body"; then
+            echo "RESULT=ORIGINAL_WII_HOST_REACHES_SERVEO_TUNNEL"
           else
-            echo "RESULT=PUBLIC_HTTP_PASSED_BUT_ORIGINAL_HOST_FAILED"
+            echo "RESULT=ASSIGNED_TUNNEL_WORKS_BUT_ORIGINAL_WII_HOST_NOT_ROUTED"
             exit 1
           fi
           echo "Temporary relay closes when this job ends. No Wii DNS settings changed."
