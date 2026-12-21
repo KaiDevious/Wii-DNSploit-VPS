@@ -54,7 +54,6 @@ jobs:
         run: |
           test -s README.md
           test -s webserver/index.html
-          test -s setup/cloud-init.sh 2>/dev/null || true
           test -s setup/cloud-init.yaml
           test -s setup/rollback.sh
           test -s setup/apache-default.conf
