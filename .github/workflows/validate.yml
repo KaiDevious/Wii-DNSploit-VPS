@@ -23,18 +23,25 @@ jobs:
           bash -n diagnostics/http-check.sh
           bash -n monitoring/health-check.sh
           bash -n tests/test-rollback.sh
+          bash -n tests/test-apache-vhost.sh
 
       - name: Lint shell scripts
         run: |
           sudo apt-get update
           sudo apt-get install -y shellcheck
-          shellcheck -x setup/bootstrap.sh setup/rollback.sh diagnostics/http-check.sh monitoring/health-check.sh
+          shellcheck -x setup/bootstrap.sh setup/rollback.sh diagnostics/http-check.sh monitoring/health-check.sh tests/test-apache-vhost.sh
 
       - name: Test rollback behavior in an isolated temporary environment
         run: bash tests/test-rollback.sh
 
       - name: Smoke-test marker page over local HTTP
         run: python3 tests/test-http-smoke.py
+
+      - name: Test Apache virtual host with a real local server
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y apache2 curl
+          sudo bash tests/test-apache-vhost.sh
 
       - name: Validate cloud-init YAML
         run: |
@@ -46,5 +53,6 @@ jobs:
           test -s webserver/index.html
           test -s setup/cloud-init.yaml
           test -s setup/rollback.sh
+          test -s setup/apache-default.conf
           grep -Fq 'WII-DNSPLOIT-VPS-HTTP-001' webserver/index.html
           grep -Fq 'VirtualHost *:80' setup/bootstrap.sh
