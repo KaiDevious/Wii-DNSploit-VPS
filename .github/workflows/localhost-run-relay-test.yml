@@ -2,6 +2,10 @@ name: Temporary localhost.run HTTP Relay Test
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/localhost-run-relay-test.yml"
+      - "webserver/index.html"
 
 permissions:
   contents: read
