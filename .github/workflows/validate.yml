@@ -33,6 +33,9 @@ jobs:
       - name: Test rollback behavior in an isolated temporary environment
         run: bash tests/test-rollback.sh
 
+      - name: Smoke-test marker page over local HTTP
+        run: python3 tests/test-http-smoke.py
+
       - name: Validate cloud-init YAML
         run: |
           ruby -e 'require "yaml"; YAML.load_file("setup/cloud-init.yaml"); puts "cloud-init YAML is valid"'
