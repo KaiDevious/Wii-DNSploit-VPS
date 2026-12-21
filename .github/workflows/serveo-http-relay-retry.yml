@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - ".github/workflows/serveo-http-relay-test.yml"
+      - ".github/workflows/serveo-http-relay-retry.yml"
       - "webserver/index.html"
 
 permissions:
