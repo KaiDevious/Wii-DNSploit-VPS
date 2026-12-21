@@ -1,0 +1,80 @@
+name: Temporary localhost.run HTTP Relay Test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  relay-test:
+    name: Test temporary public HTTP relay
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Apache, curl, and OpenSSH client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y apache2 curl openssh-client
+
+      - name: Start marker server and test public relay
+        shell: bash
+        run: |
+          set -uo pipefail
+
+          sudo mkdir -p /var/www/html/eula/049
+          sudo cp webserver/index.html /var/www/html/index.html
+          sudo cp webserver/index.html /var/www/html/eula/049/en.html
+          sudo apache2ctl configtest
+          sudo systemctl restart apache2
+          curl --fail --silent --show-error http://127.0.0.1/eula/049/en.html | grep -q 'WII-DNSPLOIT-VPS-HTTP-001'
+
+          log="$RUNNER_TEMP/localhost-run.log"
+          timeout 7m ssh -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30 -o ExitOnForwardFailure=yes -R 80:127.0.0.1:80 nokey@localhost.run >"$log" 2>&1 &
+          tunnel_pid=$!
+          cleanup() {
+            kill "$tunnel_pid" 2>/dev/null || true
+            wait "$tunnel_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          tunnel_host=""
+          for attempt in $(seq 1 60); do
+            tunnel_host="$(grep -Eo '[A-Za-z0-9.-]+\.localhost\.run' "$log" | head -n 1 || true)"
+            if [ -n "$tunnel_host" ]; then
+              break
+            fi
+            if ! kill -0 "$tunnel_pid" 2>/dev/null; then
+              echo "Tunnel process exited before publishing an endpoint:"
+              cat "$log"
+              exit 1
+            fi
+            sleep 2
+          done
+
+          if [ -z "$tunnel_host" ]; then
+            echo "Could not find a localhost.run hostname in SSH output:"
+            cat "$log"
+            exit 1
+          fi
+
+          echo "Temporary public HTTP endpoint: http://$tunnel_host"
+          normal_code="$(curl --silent --show-error --max-time 20 --output "$RUNNER_TEMP/normal.html" --write-out '%{http_code}' "http://$tunnel_host/eula/049/en.html")"
+          test "$normal_code" = "200"
+          grep -q 'WII-DNSPLOIT-VPS-HTTP-001' "$RUNNER_TEMP/normal.html"
+          echo "PASS: public plain-HTTP tunnel reaches the temporary marker server."
+
+          host_code="$(curl --silent --show-error --max-time 20 --output "$RUNNER_TEMP/original-host.html" --write-out '%{http_code}' -H 'Host: cfh.wapp.wii.com' "http://$tunnel_host/eula/049/en.html" || true)"
+          if [ "$host_code" = "200" ] && grep -q 'WII-DNSPLOIT-VPS-HTTP-001' "$RUNNER_TEMP/original-host.html"; then
+            echo "PASS: relay accepted the original Wii Host header and served the marker."
+            echo "RESULT=ORIGINAL_HOST_SUPPORTED"
+          else
+            echo "NOT COMPATIBLE: relay endpoint worked, but Host: cfh.wapp.wii.com did not route to this tunnel (HTTP $host_code)."
+            echo "RESULT=ORIGINAL_HOST_NOT_SUPPORTED"
+          fi
+
+          echo "The relay is temporary and will close when this job ends."
+          echo "No Wii DNS settings were changed."
