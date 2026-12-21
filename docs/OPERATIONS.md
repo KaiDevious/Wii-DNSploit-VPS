@@ -30,14 +30,15 @@ Replace the example hostname and IP with values you control. Do not test against
 
 ## Rollback
 
-The bootstrap script backs up an existing Apache default-site file before replacing it. To restore manually, inspect `/var/backups/wii-dnsploit-vps/`, restore the desired backup, then run:
+Run the repository rollback script from the checkout:
 
 ```bash
-sudo apache2ctl configtest
-sudo systemctl reload apache2
+sudo bash setup/rollback.sh
 ```
 
-If UFW was enabled by the operator, review its rules before removing anything. The script does not disable UFW or close existing ports.
+It disables the Wii DNSploit virtual host, restores its most recent saved configuration if one exists, re-enables Apache's packaged `000-default.conf` when available, validates Apache configuration, and reloads Apache. It stops before reload if the configuration test fails.
+
+Rollback does **not** uninstall Apache, delete the marker page, remove UFW rules, or change provider firewall settings. Review UFW rules separately if you want to remove allowances; do not disable the firewall blindly.
 
 ## Secrets
 
