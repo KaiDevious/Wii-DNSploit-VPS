@@ -5,7 +5,6 @@ set -Eeuo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 DOCROOT="/var/www/wii-dnsploit-vps-ci"
 SITE="/etc/apache2/sites-available/000-wii-dnsploit-ci.conf"
-SITE_ENABLED="/etc/apache2/sites-enabled/000-wii-dnsploit-ci.conf"
 
 cleanup() {
   a2dissite 000-wii-dnsploit-ci.conf >/dev/null 2>&1 || true
