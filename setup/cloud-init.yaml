@@ -1,0 +1,12 @@
+#cloud-config
+# Paste this into a provider's cloud-init/user-data field when creating a VPS.
+# This installs the repository's safe Apache test environment.
+# It does NOT configure DNS or contact Nintendo services.
+
+package_update: true
+packages:
+  - git
+
+runcmd:
+  - [bash, -lc, "git clone --depth 1 https://github.com/KaiDevious/Wii-DNSploit-VPS.git /opt/Wii-DNSploit-VPS"]
+  - [bash, -lc, "bash /opt/Wii-DNSploit-VPS/setup/bootstrap.sh"]
