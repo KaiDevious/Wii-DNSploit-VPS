@@ -37,5 +37,5 @@ jobs:
           test -s README.md
           test -s webserver/index.html
           test -s setup/cloud-init.yaml
-          grep -q 'WII-DNSPLOIT-VPS-HTTP-001' webserver/index.html
-          grep -q 'VirtualHost \\*:80' setup/bootstrap.sh
+          grep -Fq 'WII-DNSPLOIT-VPS-HTTP-001' webserver/index.html
+          grep -Fq 'VirtualHost *:80' setup/bootstrap.sh
