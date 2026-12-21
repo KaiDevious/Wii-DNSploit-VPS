@@ -34,7 +34,7 @@ The bootstrap script installs Apache and configures a default site. It does not 
 
 ## Repository layout
 
-- `setup/` — host bootstrap and Apache configuration.
+- `setup/` — host bootstrap, Apache virtual-host template, and rollback.
 - `webserver/` — harmless test page.
 - `diagnostics/` — DNS, TCP, HTTP, and Host-header checks.
 - `provisioning/` — provider adapter contract and safe provisioning policy.
