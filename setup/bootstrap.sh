@@ -23,11 +23,6 @@ REPO_ROOT="$(cd -- "${SCRIPT_DIR}/.." && pwd)"
 PAGE_SOURCE="${REPO_ROOT}/webserver/index.html"
 [[ -f "${PAGE_SOURCE}" ]] || fail "Missing webserver/index.html. Run this script from a complete repository checkout."
 
-log "Updating package index and installing Apache."
-export DEBIAN_FRONTEND=noninteractive
-apt-get update
-apt-get install -y apache2 curl ca-certificates
-
 SITE_NAME="000-wii-dnsploit-default.conf"
 SITE_AVAILABLE="/etc/apache2/sites-available/${SITE_NAME}"
 SITE_ENABLED="/etc/apache2/sites-enabled/${SITE_NAME}"
@@ -55,6 +50,12 @@ if [[ ! -f "${STATE_FILE}" ]]; then
 else
   log "Keeping the original Apache state snapshot from the first bootstrap."
 fi
+
+# Install Apache only after recording whether it existed before this setup.
+log "Updating package index and installing Apache."
+export DEBIAN_FRONTEND=noninteractive
+apt-get update
+apt-get install -y apache2 curl ca-certificates
 
 install -m 0644 "${PAGE_SOURCE}" "${DOCROOT}/index.html"
 
