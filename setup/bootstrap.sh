@@ -59,21 +59,7 @@ apt-get install -y apache2 curl ca-certificates
 
 install -m 0644 "${PAGE_SOURCE}" "${DOCROOT}/index.html"
 
-cat > "${SITE_AVAILABLE}" <<'APACHE'
-<VirtualHost *:80>
-    ServerName default.invalid
-    DocumentRoot /var/www/wii-dnsploit-vps
-
-    <Directory /var/www/wii-dnsploit-vps>
-        Options -Indexes
-        AllowOverride None
-        Require all granted
-    </Directory>
-
-    ErrorLog ${APACHE_LOG_DIR}/wii-dnsploit-vps-error.log
-    CustomLog ${APACHE_LOG_DIR}/wii-dnsploit-vps-access.log combined
-</VirtualHost>
-APACHE
+install -m 0644 "${SCRIPT_DIR}/apache-default.conf" "${SITE_AVAILABLE}"
 
 a2dissite 000-default.conf >/dev/null 2>&1 || true
 a2ensite 000-wii-dnsploit-default.conf >/dev/null
