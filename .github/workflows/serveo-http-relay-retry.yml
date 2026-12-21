@@ -34,6 +34,7 @@ jobs:
           sudo cp webserver/index.html /var/www/html/eula/049/en.html
           printf 'LogFormat "%%{Host}i" host_only\nCustomLog /var/log/apache2/serveo-host.log host_only\n' | sudo tee /etc/apache2/conf-available/serveo-host-log.conf >/dev/null
           sudo a2enconf serveo-host-log
+          sudo systemctl reload apache2
           sudo apache2ctl configtest
           sudo systemctl restart apache2
           curl --fail --silent --show-error http://127.0.0.1/eula/049/en.html | grep -q 'WII-DNSPLOIT-VPS-HTTP-001'
