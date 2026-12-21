@@ -19,6 +19,7 @@ jobs:
         run: |
           set -euo pipefail
           bash -n setup/bootstrap.sh
+          bash -n setup/rollback.sh
           bash -n diagnostics/http-check.sh
           bash -n monitoring/health-check.sh
 
@@ -26,7 +27,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y shellcheck
-          shellcheck -x setup/bootstrap.sh diagnostics/http-check.sh monitoring/health-check.sh
+          shellcheck -x setup/bootstrap.sh setup/rollback.sh diagnostics/http-check.sh monitoring/health-check.sh
 
       - name: Validate cloud-init YAML
         run: |
@@ -37,5 +38,6 @@ jobs:
           test -s README.md
           test -s webserver/index.html
           test -s setup/cloud-init.yaml
+          test -s setup/rollback.sh
           grep -Fq 'WII-DNSPLOIT-VPS-HTTP-001' webserver/index.html
           grep -Fq 'VirtualHost *:80' setup/bootstrap.sh
