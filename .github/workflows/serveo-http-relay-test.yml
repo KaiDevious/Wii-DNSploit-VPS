@@ -1,0 +1,95 @@
+name: Temporary Serveo HTTP Relay Test
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/serveo-http-relay-test.yml"
+      - "webserver/index.html"
+
+permissions:
+  contents: read
+
+jobs:
+  relay-test:
+    name: Test temporary public HTTP relay
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Apache, curl, and OpenSSH client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y apache2 curl openssh-client
+
+      - name: Start marker server and inspect Serveo relay
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          sudo mkdir -p /var/www/html/eula/049
+          sudo cp webserver/index.html /var/www/html/index.html
+          sudo cp webserver/index.html /var/www/html/eula/049/en.html
+          printf 'LogFormat "%%{Host}i" host_only\nCustomLog /var/log/apache2/serveo-host.log host_only\n' | sudo tee /etc/apache2/conf-available/serveo-host-log.conf >/dev/null
+          sudo a2enconf serveo-host-log
+          sudo apache2ctl configtest
+          sudo systemctl restart apache2
+          curl --fail --silent --show-error http://127.0.0.1/eula/049/en.html | grep -q 'WII-DNSPLOIT-VPS-HTTP-001'
+
+          log="$RUNNER_TEMP/serveo.log"
+          timeout 8m ssh -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30 -o ExitOnForwardFailure=yes -R 80:127.0.0.1:80 -- serveo.net --host-header=cfh.wapp.wii.com >"$log" 2>&1 &
+          tunnel_pid=$!
+          cleanup() {
+            kill "$tunnel_pid" 2>/dev/null || true
+            wait "$tunnel_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          tunnel_host=""
+          for attempt in $(seq 1 60); do
+            tunnel_host="$(grep -Eo 'https?://[A-Za-z0-9.-]+\.serveo\.net' "$log" | sed -E 's#https?://##' | head -n 1 || true)"
+            if [ -n "$tunnel_host" ]; then break; fi
+            if ! kill -0 "$tunnel_pid" 2>/dev/null; then
+              echo "Serveo SSH process exited before announcing a hostname:"
+              cat "$log"
+              exit 1
+            fi
+            sleep 2
+          done
+
+          if [ -z "$tunnel_host" ]; then
+            echo "No Serveo hostname was announced. SSH output:"
+            cat "$log"
+            exit 1
+          fi
+
+          echo "Temporary Serveo hostname: $tunnel_host"
+          set +e
+          http_code="$(curl --noproxy '*' --silent --show-error --max-time 25 -H 'serveo-skip-browser-warning: true' --dump-header "$RUNNER_TEMP/headers" --output "$RUNNER_TEMP/body" --write-out '%{http_code}' "http://$tunnel_host/eula/049/en.html" 2>"$RUNNER_TEMP/curl-error")"
+          curl_status=$?
+          set -e
+          echo "Plain HTTP curl exit: $curl_status; HTTP status: $http_code"
+          [ ! -f "$RUNNER_TEMP/headers" ] || cat "$RUNNER_TEMP/headers"
+          [ ! -s "$RUNNER_TEMP/curl-error" ] || cat "$RUNNER_TEMP/curl-error"
+          [ ! -f "$RUNNER_TEMP/body" ] || head -c 1200 "$RUNNER_TEMP/body"
+          echo
+          echo "Serveo SSH output:"
+          cat "$log"
+
+          if [ "$curl_status" -ne 0 ] || [ "$http_code" != "200" ] || ! grep -q 'WII-DNSPLOIT-VPS-HTTP-001' "$RUNNER_TEMP/body"; then
+            echo "RESULT=PUBLIC_HTTP_RELAY_FAILED"
+            exit 1
+          fi
+
+          sleep 2
+          echo "Apache observed Host header(s):"
+          sudo cat /var/log/apache2/serveo-host.log
+          if sudo grep -q '^cfh\.wapp\.wii\.com$' /var/log/apache2/serveo-host.log; then
+            echo "RESULT=PUBLIC_HTTP_AND_ORIGINAL_HOST_PASSED"
+          else
+            echo "RESULT=PUBLIC_HTTP_PASSED_BUT_ORIGINAL_HOST_FAILED"
+            exit 1
+          fi
+          echo "Temporary relay closes when this job ends. No Wii DNS settings changed."
