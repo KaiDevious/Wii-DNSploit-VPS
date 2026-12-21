@@ -22,12 +22,16 @@ jobs:
           bash -n setup/rollback.sh
           bash -n diagnostics/http-check.sh
           bash -n monitoring/health-check.sh
+          bash -n tests/test-rollback.sh
 
       - name: Lint shell scripts
         run: |
           sudo apt-get update
           sudo apt-get install -y shellcheck
           shellcheck -x setup/bootstrap.sh setup/rollback.sh diagnostics/http-check.sh monitoring/health-check.sh
+
+      - name: Test rollback behavior in an isolated temporary environment
+        run: bash tests/test-rollback.sh
 
       - name: Validate cloud-init YAML
         run: |
