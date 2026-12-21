@@ -1,0 +1,30 @@
+name: Validate
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Validate shell scripts
+        run: |
+          set -euo pipefail
+          bash -n setup/bootstrap.sh
+          bash -n diagnostics/http-check.sh
+          bash -n monitoring/health-check.sh
+
+      - name: Check required files
+        run: |
+          test -s README.md
+          test -s webserver/index.html
+          grep -q 'WII-DNSPLOIT-VPS-HTTP-001' webserver/index.html
+          grep -q 'VirtualHost \*:80' setup/bootstrap.sh
