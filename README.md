@@ -1,0 +1,61 @@
+# Wii-DNSploit-VPS
+
+A provider-neutral toolkit for provisioning, configuring, and monitoring Linux VPS instances for the Wii DNSploit research environment.
+
+> **Important:** This repository does not create compute capacity by itself. A VPS provider must supply an instance and API credentials. Provider automation is opt-in and must never create paid resources without explicit approval.
+
+## Goals
+
+- Prepare a fresh Ubuntu or Debian VPS for hosting and diagnostics.
+- Install and configure Apache with a predictable default virtual host.
+- Provide harmless HTTP marker pages and Host-header diagnostics.
+- Apply a conservative firewall baseline.
+- Add health checks and GitHub Actions validation.
+- Add provider adapters only where documented APIs support them.
+
+## Current status
+
+This is the initial foundation. It can prepare an existing Debian/Ubuntu VPS. Cloud-provider provisioning adapters, remote deployment, and monitoring integrations are not implemented yet.
+
+## Quick start: existing VPS
+
+1. Create a fresh supported Ubuntu LTS or Debian server with your provider.
+2. Connect to it using SSH as a sudo-capable user.
+3. Review `setup/bootstrap.sh` before running it.
+4. Run:
+
+   ```bash
+   sudo bash setup/bootstrap.sh
+   ```
+
+5. Visit the server's public IP over HTTP to see the harmless test page.
+
+The bootstrap script installs Apache and configures a default site. It does not alter DNS, contact Nintendo services, install exploit code, or create a VPS with a provider.
+
+## Repository layout
+
+- `setup/` — host bootstrap and Apache configuration.
+- `webserver/` — harmless test page.
+- `diagnostics/` — DNS, TCP, HTTP, and Host-header checks.
+- `provisioning/` — provider adapter contract and safe provisioning policy.
+- `monitoring/` — local health check.
+- `research/` — provider compatibility notes.
+- `.github/workflows/` — static validation.
+
+## Safety defaults
+
+- No paid instance creation by default.
+- No secrets committed to Git.
+- No SSH password login changes.
+- No remote execution from GitHub Actions in this initial version.
+- No modification of Wii DNS settings or Nintendo production hostnames.
+- Firewall opens SSH and HTTP only; HTTPS is not configured automatically.
+- Review provider costs, network exposure, and firewall rules before deployment.
+
+## Supported baseline
+
+- Ubuntu 22.04/24.04 LTS and Debian 12/13 (systemd, apt).
+- Apache HTTP Server 2.4.
+- IPv4 and IPv6 where the provider and host firewall support them.
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/OPERATIONS.md](docs/OPERATIONS.md).
