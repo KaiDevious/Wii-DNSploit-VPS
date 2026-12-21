@@ -19,12 +19,20 @@ The script installs Apache, deploys the repository's static marker page, enables
 
 ## Verify
 
-From another machine:
+From another machine, first test whether the public TCP port is reachable:
+
+```bash
+python3 diagnostics/tcp-check.py SERVER_PUBLIC_IP 80
+```
+
+Then verify the HTTP page and controlled Host-header routing:
 
 ```bash
 curl -i http://SERVER_PUBLIC_IP/
 curl -i --resolve controlled.example:80:SERVER_PUBLIC_IP -H 'Host: controlled.example' http://controlled.example/
 ```
+
+The TCP check performs hostname resolution (if applicable) and attempts a real TCP connection. Run it from a machine outside the VPS network to test provider-side inbound reachability. A successful guest-local check does not prove that the public provider firewall or port mapping permits inbound traffic.
 
 Replace the example hostname and IP with values you control. Do not test against Nintendo production hostnames.
 
