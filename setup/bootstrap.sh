@@ -28,18 +28,33 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update
 apt-get install -y apache2 curl ca-certificates
 
-SITE_AVAILABLE="/etc/apache2/sites-available/000-wii-dnsploit-default.conf"
-SITE_ENABLED="/etc/apache2/sites-enabled/000-wii-dnsploit-default.conf"
+SITE_NAME="000-wii-dnsploit-default.conf"
+SITE_AVAILABLE="/etc/apache2/sites-available/${SITE_NAME}"
+SITE_ENABLED="/etc/apache2/sites-enabled/${SITE_NAME}"
+DEFAULT_SITE="/etc/apache2/sites-available/000-default.conf"
+DEFAULT_ENABLED="/etc/apache2/sites-enabled/000-default.conf"
 DOCROOT="/var/www/wii-dnsploit-vps"
 BACKUP_DIR="/var/backups/wii-dnsploit-vps"
+STATE_FILE="${BACKUP_DIR}/original-state"
 mkdir -p "${BACKUP_DIR}" "${DOCROOT}"
 
-if [[ -f "${SITE_ENABLED}" || -f "${SITE_AVAILABLE}" ]]; then
-  for file in "${SITE_ENABLED}" "${SITE_AVAILABLE}"; do
-    if [[ -f "${file}" ]]; then
-      cp -a "${file}" "${BACKUP_DIR}/$(basename "${file}").$(date -u +%Y%m%dT%H%M%SZ).bak"
-    fi
-  done
+# Capture the pre-install state once. Re-runs must not overwrite this baseline.
+if [[ ! -f "${STATE_FILE}" ]]; then
+  if [[ -e "${DEFAULT_ENABLED}" ]]; then default_enabled=yes; else default_enabled=no; fi
+  if [[ -f "${SITE_AVAILABLE}" ]]; then custom_available=yes; else custom_available=no; fi
+  if [[ -e "${SITE_ENABLED}" ]]; then custom_enabled=yes; else custom_enabled=no; fi
+  {
+    printf 'default_enabled=%s\n' "${default_enabled}"
+    printf 'custom_available=%s\n' "${custom_available}"
+    printf 'custom_enabled=%s\n' "${custom_enabled}"
+  } > "${STATE_FILE}"
+  chmod 0600 "${STATE_FILE}"
+  if [[ "${custom_available}" == yes ]]; then
+    cp -a "${SITE_AVAILABLE}" "${BACKUP_DIR}/original-${SITE_NAME}"
+  fi
+  log "Saved original Apache site enablement state."
+else
+  log "Keeping the original Apache state snapshot from the first bootstrap."
 fi
 
 install -m 0644 "${PAGE_SOURCE}" "${DOCROOT}/index.html"
