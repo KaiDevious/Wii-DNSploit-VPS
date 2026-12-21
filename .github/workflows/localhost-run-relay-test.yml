@@ -24,7 +24,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y apache2 curl openssh-client
 
-      - name: Start marker server and test public relay
+      - name: Start marker server and inspect public relay behavior
         shell: bash
         run: |
           set -uo pipefail
@@ -47,7 +47,7 @@ jobs:
 
           tunnel_host=""
           for attempt in $(seq 1 60); do
-            tunnel_host="$(grep -Eo '[A-Za-z0-9.-]+\.localhost\.run' "$log" | head -n 1 || true)"
+            tunnel_host="$(grep -Eo '[A-Za-z0-9.-]+\.localhost\.run' "$log" | grep -v '^admin\.localhost\.run$' | head -n 1 || true)"
             if [ -n "$tunnel_host" ]; then
               break
             fi
@@ -60,25 +60,41 @@ jobs:
           done
 
           if [ -z "$tunnel_host" ]; then
-            echo "Could not find a localhost.run hostname in SSH output:"
+            echo "No unique public tunnel hostname was announced. SSH output:"
             cat "$log"
             exit 1
           fi
 
-          echo "Temporary public HTTP endpoint: http://$tunnel_host"
-          normal_code="$(curl --silent --show-error --max-time 20 --output "$RUNNER_TEMP/normal.html" --write-out '%{http_code}' "http://$tunnel_host/eula/049/en.html")"
-          test "$normal_code" = "200"
-          grep -q 'WII-DNSPLOIT-VPS-HTTP-001' "$RUNNER_TEMP/normal.html"
-          echo "PASS: public plain-HTTP tunnel reaches the temporary marker server."
+          echo "Temporary relay hostname: $tunnel_host"
+          set +e
+          http_code="$(curl --silent --show-error --max-time 20 --dump-header "$RUNNER_TEMP/http.headers" --output "$RUNNER_TEMP/http.body" --write-out '%{http_code}' "http://$tunnel_host/eula/049/en.html" 2>"$RUNNER_TEMP/http.error")"
+          curl_status=$?
+          set -e
+          echo "Plain HTTP curl exit: $curl_status; HTTP status: $http_code"
+          if [ -f "$RUNNER_TEMP/http.headers" ]; then cat "$RUNNER_TEMP/http.headers"; fi
+          if [ -s "$RUNNER_TEMP/http.error" ]; then cat "$RUNNER_TEMP/http.error"; fi
+          if [ -f "$RUNNER_TEMP/http.body" ]; then head -c 1200 "$RUNNER_TEMP/http.body"; fi
+          echo
+          echo "SSH tunnel output:"
+          cat "$log"
 
-          host_code="$(curl --silent --show-error --max-time 20 --output "$RUNNER_TEMP/original-host.html" --write-out '%{http_code}' -H 'Host: cfh.wapp.wii.com' "http://$tunnel_host/eula/049/en.html" || true)"
-          if [ "$host_code" = "200" ] && grep -q 'WII-DNSPLOIT-VPS-HTTP-001' "$RUNNER_TEMP/original-host.html"; then
-            echo "PASS: relay accepted the original Wii Host header and served the marker."
-            echo "RESULT=ORIGINAL_HOST_SUPPORTED"
+          if [ "$curl_status" -eq 0 ] && [ "$http_code" = "200" ] && grep -q 'WII-DNSPLOIT-VPS-HTTP-001' "$RUNNER_TEMP/http.body"; then
+            echo "PASS: public plain-HTTP relay reached the marker server."
           else
-            echo "NOT COMPATIBLE: relay endpoint worked, but Host: cfh.wapp.wii.com did not route to this tunnel (HTTP $host_code)."
-            echo "RESULT=ORIGINAL_HOST_NOT_SUPPORTED"
+            echo "RESULT=PUBLIC_HTTP_RELAY_FAILED"
+            exit 1
           fi
 
-          echo "The relay is temporary and will close when this job ends."
-          echo "No Wii DNS settings were changed."
+          set +e
+          host_code="$(curl --silent --show-error --max-time 20 --output "$RUNNER_TEMP/original-host.html" --write-out '%{http_code}' -H 'Host: cfh.wapp.wii.com' "http://$tunnel_host/eula/049/en.html" 2>"$RUNNER_TEMP/host.error")"
+          host_status=$?
+          set -e
+          echo "Original Host curl exit: $host_status; HTTP status: $host_code"
+          if [ "$host_status" -eq 0 ] && [ "$host_code" = "200" ] && grep -q 'WII-DNSPLOIT-VPS-HTTP-001' "$RUNNER_TEMP/original-host.html"; then
+            echo "RESULT=ORIGINAL_HOST_SUPPORTED"
+          else
+            echo "RESULT=ORIGINAL_HOST_NOT_SUPPORTED"
+            if [ -s "$RUNNER_TEMP/host.error" ]; then cat "$RUNNER_TEMP/host.error"; fi
+          fi
+
+          echo "Temporary relay closes when this job ends. No Wii DNS settings changed."
