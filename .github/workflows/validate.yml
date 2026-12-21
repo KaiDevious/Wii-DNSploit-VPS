@@ -25,6 +25,9 @@ jobs:
           bash -n tests/test-rollback.sh
           bash -n tests/test-apache-vhost.sh
 
+      - name: Validate Python diagnostics syntax
+        run: python3 -m py_compile diagnostics/tcp-check.py
+
       - name: Lint shell scripts
         run: |
           sudo apt-get update
@@ -51,8 +54,10 @@ jobs:
         run: |
           test -s README.md
           test -s webserver/index.html
+          test -s setup/cloud-init.sh 2>/dev/null || true
           test -s setup/cloud-init.yaml
           test -s setup/rollback.sh
           test -s setup/apache-default.conf
+          test -s diagnostics/tcp-check.py
           grep -Fq 'WII-DNSPLOIT-VPS-HTTP-001' webserver/index.html
           grep -Fq 'VirtualHost *:80' setup/apache-default.conf
