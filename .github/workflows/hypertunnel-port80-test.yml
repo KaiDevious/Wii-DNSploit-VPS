@@ -1,0 +1,109 @@
+name: Free Hypertunnel Raw Port 80 Test
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/hypertunnel-port80-test.yml"
+      - "webserver/index.html"
+
+permissions:
+  contents: read
+
+jobs:
+  port80-test:
+    name: Test raw public TCP port 80
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Start marker server and request public port 80
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          cat > "$RUNNER_TEMP/marker_server.py" <<'PY'
+          from http.server import BaseHTTPRequestHandler, HTTPServer
+          from pathlib import Path
+
+          log_path = Path("/tmp/hypertunnel-host.log")
+          class Handler(BaseHTTPRequestHandler):
+              def do_GET(self):
+                  with log_path.open("a", encoding="utf-8") as log:
+                      log.write(self.headers.get("Host", "<missing>") + "\\n")
+                  body = b"WII-DNSPLOIT-VPS-HTTP-001\\n"
+                  self.send_response(200)
+                  self.send_header("Content-Type", "text/html")
+                  self.send_header("Content-Length", str(len(body)))
+                  self.end_headers()
+                  self.wfile.write(body)
+              def log_message(self, *_):
+                  pass
+
+          HTTPServer(("0.0.0.0", 80), Handler).serve_forever()
+          PY
+          sudo python3 "$RUNNER_TEMP/marker_server.py" >"$RUNNER_TEMP/server.log" 2>&1 &
+          server_pid=$!
+          cleanup_server() { sudo kill "$server_pid" 2>/dev/null || true; }
+          trap cleanup_server EXIT
+
+          for attempt in $(seq 1 20); do
+            if curl --fail --silent http://127.0.0.1/eula/049/en.html >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent --show-error http://127.0.0.1/eula/049/en.html | grep -q 'WII-DNSPLOIT-VPS-HTTP-001'
+
+          tunnel_log="$RUNNER_TEMP/hypertunnel.log"
+          timeout 8m npx --yes hypertunnel@latest --port 80 --internet-port 80 >"$tunnel_log" 2>&1 &
+          tunnel_pid=$!
+          cleanup_tunnel() {
+            kill "$tunnel_pid" 2>/dev/null || true
+            wait "$tunnel_pid" 2>/dev/null || true
+          }
+          trap 'cleanup_tunnel; cleanup_server' EXIT
+
+          for attempt in $(seq 1 60); do
+            if grep -Eiq 'tunnel|created|hypertunnel\.ga' "$tunnel_log"; then break; fi
+            if ! kill -0 "$tunnel_pid" 2>/dev/null; then
+              echo "Hypertunnel client exited:"
+              cat "$tunnel_log"
+              exit 1
+            fi
+            sleep 2
+          done
+          echo "Hypertunnel output:"
+          cat "$tunnel_log"
+
+          edge_ip="$(getent ahostsv4 hypertunnel.ga | awk 'NR==1 {print $1}')"
+          if [ -z "$edge_ip" ]; then
+            echo "Could not resolve hypertunnel.ga."
+            exit 1
+          fi
+          echo "Hypertunnel public IPv4: $edge_ip"
+
+          set +e
+          http_code="$(curl --noproxy '*' --silent --show-error --max-time 20 --resolve "cfh.wapp.wii.com:80:$edge_ip" --dump-header "$RUNNER_TEMP/headers" --output "$RUNNER_TEMP/body" --write-out '%{http_code}' "http://cfh.wapp.wii.com/eula/049/en.html" 2>"$RUNNER_TEMP/curl-error")"
+          curl_status=$?
+          set -e
+          echo "Original Wii Host request exit: $curl_status; HTTP status: $http_code"
+          [ ! -f "$RUNNER_TEMP/headers" ] || cat "$RUNNER_TEMP/headers"
+          [ ! -s "$RUNNER_TEMP/curl-error" ] || cat "$RUNNER_TEMP/curl-error"
+          [ ! -f "$RUNNER_TEMP/body" ] || cat "$RUNNER_TEMP/body"
+          echo
+          echo "Backend-observed Host header(s):"
+          sudo cat /tmp/hypertunnel-host.log || true
+
+          if [ "$curl_status" -eq 0 ] && [ "$http_code" = "200" ] && grep -q 'WII-DNSPLOIT-VPS-HTTP-001' "$RUNNER_TEMP/body" && sudo grep -Fq 'cfh.wapp.wii.com' /tmp/hypertunnel-host.log; then
+            echo "RESULT=RAW_PORT80_AND_ORIGINAL_HOST_PASSED"
+          else
+            echo "RESULT=HYPERTUNNEL_PORT80_TEST_FAILED"
+            exit 1
+          fi
+          echo "No Wii DNS settings changed."
