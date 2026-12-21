@@ -1,0 +1,85 @@
+name: Free tunl HTTP Host Routing Test
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/tunl-port80-host-test.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  tunl-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Start marker server and tunnel
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/server.py" <<'PY'
+          from http.server import BaseHTTPRequestHandler, HTTPServer
+          from pathlib import Path
+          class Handler(BaseHTTPRequestHandler):
+              def do_GET(self):
+                  with Path("/tmp/tunl-host.log").open("a") as f:
+                      f.write(self.headers.get("Host", "<missing>") + "\n")
+                  body = b"WII-DNSPLOIT-VPS-HTTP-001\n"
+                  self.send_response(200)
+                  self.send_header("Content-Length", str(len(body)))
+                  self.end_headers()
+                  self.wfile.write(body)
+              def log_message(self, *_): pass
+          HTTPServer(("0.0.0.0", 80), Handler).serve_forever()
+          PY
+          sudo python3 "$RUNNER_TEMP/server.py" >"$RUNNER_TEMP/server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$tunnel_pid" "$server_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do
+            curl -fsS http://127.0.0.1/ >/dev/null && break
+            sleep 1
+          done
+
+          tunnel_log="$RUNNER_TEMP/tunl.log"
+          timeout 8m ssh -p 2222 -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30 -o ExitOnForwardFailure=yes -R 80:127.0.0.1:80 tunl.online >"$tunnel_log" 2>&1 &
+          tunnel_pid=$!
+          tunnel_host=""
+          for i in $(seq 1 60); do
+            tunnel_host="$(grep -Eo '[A-Za-z0-9.-]+[.]tunl[.]online' "$tunnel_log" | head -n1 || true)"
+            [ -n "$tunnel_host" ] && break
+            kill -0 "$tunnel_pid" 2>/dev/null || { cat "$tunnel_log"; exit 1; }
+            sleep 2
+          done
+          echo "Tunnel output:"
+          cat "$tunnel_log"
+          [ -n "$tunnel_host" ] || { echo "No tunnel hostname announced"; exit 1; }
+          echo "Assigned hostname: $tunnel_host"
+          edge_ip="$(getent ahostsv4 "$tunnel_host" | awk 'NR==1 {print $1}')"
+          echo "Edge IPv4: $edge_ip"
+          [ -n "$edge_ip" ] || exit 1
+
+          set +e
+          curl --noproxy '*' --max-time 20 -sS -D "$RUNNER_TEMP/assigned.h" -o "$RUNNER_TEMP/assigned.b" "http://$tunnel_host/eula/049/en.html"
+          assigned_status=$?
+          curl --noproxy '*' --max-time 20 -sS --resolve "cfh.wapp.wii.com:80:$edge_ip" -D "$RUNNER_TEMP/original.h" -o "$RUNNER_TEMP/original.b" "http://cfh.wapp.wii.com/eula/049/en.html"
+          original_status=$?
+          set -e
+          echo "Assigned-host response:"
+          cat "$RUNNER_TEMP/assigned.h" || true
+          cat "$RUNNER_TEMP/assigned.b" || true
+          echo
+          echo "Original Wii Host response:"
+          cat "$RUNNER_TEMP/original.h" || true
+          cat "$RUNNER_TEMP/original.b" || true
+          echo
+          echo "Backend Host log:"
+          sudo cat /tmp/tunl-host.log || true
+          echo "curl exits: assigned=$assigned_status original=$original_status"
+          if [ "$original_status" -eq 0 ] && grep -q 'WII-DNSPLOIT-VPS-HTTP-001' "$RUNNER_TEMP/original.b" && sudo grep -Fq 'cfh.wapp.wii.com' /tmp/tunl-host.log; then
+            echo "RESULT=ORIGINAL_WII_HOST_PASSED"
+          else
+            echo "RESULT=ORIGINAL_WII_HOST_NOT_SUPPORTED"
+            exit 1
+          fi
+          echo "No Wii DNS settings changed."
