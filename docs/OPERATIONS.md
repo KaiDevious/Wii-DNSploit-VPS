@@ -15,7 +15,7 @@ Run from an SSH session as a sudo-capable user:
 sudo bash setup/bootstrap.sh
 ```
 
-The script is designed to be re-runnable. It installs Apache, deploys the repository's static marker page, enables the default site, and allows SSH/HTTP through UFW if UFW is installed.
+The script installs Apache, deploys the repository's static marker page, enables the Wii DNSploit default virtual host, and allows SSH/HTTP through UFW if UFW is installed. Before changing sites, it saves the original enabled/disabled state and any pre-existing file with the same custom site name. Re-runs preserve the first snapshot.
 
 ## Verify
 
@@ -36,7 +36,7 @@ Run the repository rollback script from the checkout:
 sudo bash setup/rollback.sh
 ```
 
-It disables the Wii DNSploit virtual host, restores its most recent saved configuration if one exists, re-enables Apache's packaged `000-default.conf` when available, validates Apache configuration, and reloads Apache. It stops before reload if the configuration test fails.
+Rollback requires the original state snapshot created by bootstrap. It restores the prior enabled/disabled state of Apache's packaged `000-default.conf` and any pre-existing Wii DNSploit-named virtual host. It validates Apache configuration before reload and preserves the snapshot if validation fails.
 
 Rollback does **not** uninstall Apache, delete the marker page, remove UFW rules, or change provider firewall settings. Review UFW rules separately if you want to remove allowances; do not disable the firewall blindly.
 
