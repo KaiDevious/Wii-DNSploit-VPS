@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+[[ "${EUID}" -eq 0 ]] || { echo "Run as root." >&2; exit 1; }
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+DOCROOT="/var/www/wii-dnsploit-vps-ci"
+SITE="/etc/apache2/sites-available/000-wii-dnsploit-ci.conf"
+SITE_ENABLED="/etc/apache2/sites-enabled/000-wii-dnsploit-ci.conf"
+
+cleanup() {
+  a2dissite 000-wii-dnsploit-ci.conf >/dev/null 2>&1 || true
+  rm -f "${SITE}"
+  rm -rf "${DOCROOT}"
+  service apache2 stop >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+
+install -d -m 0755 "${DOCROOT}"
+install -m 0644 "${ROOT}/webserver/index.html" "${DOCROOT}/index.html"
+sed "s|/var/www/wii-dnsploit-vps|${DOCROOT}|g" \
+  "${ROOT}/setup/apache-default.conf" > "${SITE}"
+chmod 0644 "${SITE}"
+
+a2dissite 000-default.conf >/dev/null 2>&1 || true
+a2ensite 000-wii-dnsploit-ci.conf >/dev/null
+apache2ctl configtest
+service apache2 start
+
+body="$(curl --fail --silent --show-error -H 'Host: controlled.example' http://127.0.0.1/)"
+grep -Fq 'WII-DNSPLOIT-VPS-HTTP-001' <<< "${body}"
+grep -Fq 'HTTP delivery only' <<< "${body}"
+echo "PASS Apache integration: config valid and custom Host received marker page"
