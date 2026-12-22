@@ -19,6 +19,7 @@ jobs:
         run: |
           set -euo pipefail
           bash -n setup/bootstrap.sh
+          bash -n setup/deploy-str2hax-site.sh
           bash -n setup/rollback.sh
           bash -n diagnostics/http-check.sh
           bash -n diagnostics/original-host-check.sh
@@ -33,7 +34,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y shellcheck
-          shellcheck -x setup/bootstrap.sh setup/rollback.sh diagnostics/http-check.sh diagnostics/original-host-check.sh monitoring/health-check.sh tests/test-apache-vhost.sh
+          shellcheck -x setup/bootstrap.sh setup/deploy-str2hax-site.sh setup/rollback.sh diagnostics/http-check.sh diagnostics/original-host-check.sh monitoring/health-check.sh tests/test-apache-vhost.sh
 
       - name: Test rollback behavior in an isolated temporary environment
         run: bash tests/test-rollback.sh
@@ -57,6 +58,7 @@ jobs:
           test -s webserver/index.html
           test -s setup/cloud-init.yaml
           test -s setup/rollback.sh
+          test -s setup/deploy-str2hax-site.sh
           test -s setup/apache-default.conf
           test -s diagnostics/tcp-check.py
           test -s diagnostics/original-host-check.sh
