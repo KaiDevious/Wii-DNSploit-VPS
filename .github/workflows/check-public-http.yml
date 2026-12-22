@@ -1,0 +1,40 @@
+name: Check Public Wii HTTP Endpoint
+
+on:
+  workflow_dispatch:
+    inputs:
+      server_ipv4:
+        description: "Public IPv4 address of a server you own or are authorized to test"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  check-endpoint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Validate supplied IPv4 address
+        env:
+          SERVER_IPV4: ${{ inputs.server_ipv4 }}
+        run: |
+          python3 - <<'PY'
+          import ipaddress, os
+          value = os.environ["SERVER_IPV4"].strip()
+          address = ipaddress.ip_address(value)
+          if address.version != 4 or address.is_private or address.is_loopback or address.is_link_local or address.is_multicast or address.is_reserved:
+              raise SystemExit("Provide a public IPv4 address.")
+          print(f"Testing authorized public endpoint: {address}")
+          PY
+
+      - name: Test public TCP/80 and original Wii Host header
+        env:
+          SERVER_IPV4: ${{ inputs.server_ipv4 }}
+        run: |
+          python3 diagnostics/tcp-check.py "$SERVER_IPV4" 80
+          bash diagnostics/original-host-check.sh "$SERVER_IPV4"
