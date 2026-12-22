@@ -25,7 +25,9 @@ a2ensite 000-wii-dnsploit-ci.conf >/dev/null
 apache2ctl configtest
 service apache2 start
 
-body="$(curl --fail --silent --show-error -H 'Host: controlled.example' http://127.0.0.1/)"
-grep -Fq 'WII-DNSPLOIT-VPS-HTTP-001' <<< "${body}"
-grep -Fq 'HTTP delivery only' <<< "${body}"
-echo "PASS Apache integration: config valid and custom Host received marker page"
+for host in controlled.example cfh.wapp.wii.com; do
+  body="$(curl --fail --silent --show-error -H "Host: ${host}" http://127.0.0.1/eula/049/en.html)"
+  grep -Fq 'WII-DNSPLOIT-VPS-HTTP-001' <<< "${body}"
+  grep -Fq 'HTTP delivery only' <<< "${body}"
+  echo "PASS Apache integration: Host ${host} received harmless EULA-route marker"
+done
