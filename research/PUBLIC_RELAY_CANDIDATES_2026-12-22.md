@@ -132,6 +132,14 @@ Official documentation: https://gost.run/en/tutorials/reverse-proxy-tunnel/
 - Plesk documents a provider-level "default domain" and "default virtual host" resolution path for requests whose hostname does not match a configured site. This confirms the feature exists in control panels, but does not show that a shared-hosting customer can select their account as the default. Source: https://docs.plesk.com/en/for-hosters-and-providers/advanced-admin-linux/virtual-hosts-configuration/about-virtual-hosts-configuration/
 - Search outcome: no newly verified free provider was found that gives a normal customer control of the first/default vhost on a shared public IPv4:80 listener. No new signup or deployment recommended.
 
+### DirectAdmin "Set as Default" is ambiguous — do not treat it as proof of catch-all routing
+
+- DirectAdmin's user-level "Set as Default" can select the account's primary/default domain and affect the `/~username` or `public_html` mapping. It does not, by itself, prove the provider has configured that account as the first server-level name-based vhost for the shared IPv4:80 listener. Source: https://faq.rahul.net/?cmd=install
+- Some DirectAdmin forum answers describe the setting as changing the default website on the server IP, but this is not a universal guarantee; server templates, webserver stack, and provider configuration matter. Source: https://forum.directadmin.com/threads/default-website-on-server-ip.54915/
+- Plesk's provider documentation makes the separation explicit: a default domain is configured for a specific IP address, and a separate default virtual host catches requests not resolved by a default domain. This is provider-side routing. Source: https://docs.plesk.com/en/for-hosters-and-providers/advanced-admin-linux/virtual-hosts-configuration/about-virtual-hosts-configuration/
+- Our x10Hosting synthetic test already sent `Host: cfh.wapp.wii.com` to the hosting IP and received the provider's generic 404, so x10's current configuration does not route that unknown Host to our account. Do not assume toggling DirectAdmin's account default will fix it without provider confirmation and a controlled test.
+- Result: no newly qualified provider. The next candidate must explicitly confirm that setting an account's primary/default domain makes its content the first/default HTTP vhost for unknown Host headers on the shared IPv4.
+
 ## Current conclusion
 
 No newly checked provider is verified to meet all requirements. Keep the GitHub Actions Apache :80 workflow as the origin-side test. Do not change Wii DNS, deploy exploit content to a public relay, or claim public Wii compatibility until an external synthetic request using Host `cfh.wapp.wii.com` succeeds over plain HTTP on public TCP/80.
