@@ -82,6 +82,12 @@ Official documentation: https://gost.run/en/tutorials/reverse-proxy-tunnel/
 - Synthetic plain HTTP request with `Host: cfh.wapp.wii.com` returned `409 Conflict`, Cloudflare error 1001; marker origin was not reached.
 - Verdict: **not compatible** with original Wii plain-HTTP Host request. Tunnel process stopped after test.
 
+### OpenPort — documentation disqualifies both current variants
+
+- **OpenPort.pw** advertises free no-signup raw TCP/UDP forwarding and a permanent assigned public port. Its examples explicitly connect using `openport.pw:<assigned_port>`; it does not document allocation of public port 80. Source: https://openport.pw/
+- **Openport.io HTTP forwarding** is a separate service/product. Its docs confirm public HTTP on port 80, but routing is hostname-based and the application receives the generated `*.u.openport.io` Host header, not the original Host. A free account is required for HTTP forwarding. Source: https://openport.readthedocs.io/en/latest/http_forwarding.html
+- Verdict: neither documented option meets both fixed public TCP/80 and original Host preservation. No signup or test tunnel was created.
+
 ## Current conclusion
 
 No newly checked provider is verified to meet all requirements. Keep the GitHub Actions Apache :80 workflow as the origin-side test. Do not change Wii DNS, deploy exploit content to a public relay, or claim public Wii compatibility until an external synthetic request using Host `cfh.wapp.wii.com` succeeds over plain HTTP on public TCP/80.
