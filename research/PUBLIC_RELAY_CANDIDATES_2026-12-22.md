@@ -35,6 +35,23 @@ Official pricing: https://portwarp.com/pricing
 - Free plan excludes custom domains; the pricing page does not document public port 80 allocation or arbitrary Host-header ingress.
 - Verdict: insufficient evidence; do not treat as compatible.
 
+### Pinggy — free TCP exists, but not suitable for Wii port 80
+
+Official site: https://pinggy.io/
+
+- Free plan includes TCP tunnels, but free tunnels time out after 60 minutes.
+- TCP endpoint is assigned as a public host and port; documentation does not offer fixed public port 80.
+- HTTP tunnels use public HTTPS URLs and terminate TLS at the edge, so they are not equivalent to raw plain-HTTP TCP/80.
+- Verdict: useful for temporary TCP diagnostics, not a verified solution for the Wii's default HTTP port.
+
+### Portwarp — still unqualified
+
+Official site: https://portwarp.com/
+
+- Advertises free TCP/UDP tunnels and no payment card.
+- Public docs demonstrate arbitrary service ports and public endpoints, but do not state that free users can reserve public TCP/80 or preserve an arbitrary incoming Host header at that port.
+- Verdict: not qualified until those two behaviors are documented or tested.
+
 ### Serveo — previously tested, rejected
 
 - Assigned tunnel hostname successfully reached the runner and forwarded a configured backend Host header.
