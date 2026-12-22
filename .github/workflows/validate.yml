@@ -21,6 +21,7 @@ jobs:
           bash -n setup/bootstrap.sh
           bash -n setup/rollback.sh
           bash -n diagnostics/http-check.sh
+          bash -n diagnostics/original-host-check.sh
           bash -n monitoring/health-check.sh
           bash -n tests/test-rollback.sh
           bash -n tests/test-apache-vhost.sh
@@ -32,7 +33,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y shellcheck
-          shellcheck -x setup/bootstrap.sh setup/rollback.sh diagnostics/http-check.sh monitoring/health-check.sh tests/test-apache-vhost.sh
+          shellcheck -x setup/bootstrap.sh setup/rollback.sh diagnostics/http-check.sh diagnostics/original-host-check.sh monitoring/health-check.sh tests/test-apache-vhost.sh
 
       - name: Test rollback behavior in an isolated temporary environment
         run: bash tests/test-rollback.sh
@@ -58,5 +59,6 @@ jobs:
           test -s setup/rollback.sh
           test -s setup/apache-default.conf
           test -s diagnostics/tcp-check.py
+          test -s diagnostics/original-host-check.sh
           grep -Fq 'WII-DNSPLOIT-VPS-HTTP-001' webserver/index.html
           grep -Fq 'VirtualHost *:80' setup/apache-default.conf
