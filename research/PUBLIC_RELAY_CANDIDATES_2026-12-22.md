@@ -58,6 +58,18 @@ Official site: https://portwarp.com/
 - A request arriving at the relay edge with the original Wii Host header returned HTTP 502 because edge routing depended on Serveo's assigned hostname.
 - Verdict: not compatible with the required original Host at public ingress.
 
+### tunnl.gg — tested, rejected
+
+Official docs: https://tunnl.gg/docs
+
+- Free SSH reverse tunnel starts without an account and accepts `-R 80:localhost:8080`; this means remote application-port mapping, not proof of a public plain-HTTP listener that accepts arbitrary Host headers.
+- GitHub Actions test commit: `7e8e85b3ebb80c347759a8f21e09b3bd91786ec7`.
+- Workflow run: https://github.com/KaiDevious/Wii-DNSploit-VPS/actions/runs/51100128507
+- Harmless Apache marker was successfully reached through the assigned HTTPS URL (`HTTP/2 200`).
+- Plain HTTP to the assigned hostname returned `301 Moved Permanently`.
+- Synthetic plain HTTP request to the relay edge IP with `Host: cfh.wapp.wii.com` returned `409 Conflict`, Cloudflare error 1001; the marker origin was not reached.
+- Verdict: **not compatible** with the Wii's original plain-HTTP Host request. The temporary tunnel was stopped at job end.
+
 ## Current conclusion
 
 No newly checked provider is verified to meet all requirements. Keep the GitHub Actions Apache :80 workflow as the origin-side test. Do not change Wii DNS, deploy exploit content to a public relay, or claim public Wii compatibility until an external synthetic request using Host `cfh.wapp.wii.com` succeeds over plain HTTP on public TCP/80.
