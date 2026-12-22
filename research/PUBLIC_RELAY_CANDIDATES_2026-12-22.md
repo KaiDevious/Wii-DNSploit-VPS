@@ -1,0 +1,50 @@
+# Public relay candidate check — 2026-12-22
+
+## Required behavior
+
+The Wii requests plain HTTP on TCP port 80 and sends the original Host header `cfh.wapp.wii.com`. A viable relay for the GitHub Actions Ubuntu runner must therefore accept public IPv4 TCP/80, preserve the incoming Host header (or provide a raw TCP pass-through), and forward to the runner's Apache listener. A random high public port is not sufficient because the Wii's HTTP URL uses the default port 80.
+
+## Candidates checked
+
+### OpenPort — not yet qualified
+
+Official site: https://openport.pw/
+
+- Advertises free TCP/UDP forwarding, no signup, no card, and a persistent assigned public port.
+- CLI exposes a local port and prints the assigned public port.
+- Public documentation does not state that the assigned port can be 80 or that port 80 is available.
+- Verdict: interesting raw-TCP candidate, but do not integrate or call it Wii-compatible until an actual allocation confirms public TCP/80.
+
+### Portmap.io — does not meet the free-plan requirement as documented
+
+Official pages:
+- https://portmap.io/
+- https://portmap.io/support
+
+- Free Basic plan provides one forwarding rule and a random external port.
+- Custom external ports are a Premium feature.
+- Support FAQ says ports 80/443 are available only for its OpenVPN HTTP/HTTPS protocols and are shared; it does not establish that a free arbitrary Host request for `cfh.wapp.wii.com` will route to a customer's rule.
+- Custom domain/Host-as-custom-domain configuration is documented as Premium.
+- Verdict: not qualified for the original Wii Host header and fixed public port 80.
+
+### Portwarp — not yet qualified
+
+Official pricing: https://portwarp.com/pricing
+
+- Advertises a $0 plan with one active tunnel, TCP/UDP support, and two extra ports per tunnel.
+- Free plan excludes custom domains; the pricing page does not document public port 80 allocation or arbitrary Host-header ingress.
+- Verdict: insufficient evidence; do not treat as compatible.
+
+### Serveo — previously tested, rejected
+
+- Assigned tunnel hostname successfully reached the runner and forwarded a configured backend Host header.
+- A request arriving at the relay edge with the original Wii Host header returned HTTP 502 because edge routing depended on Serveo's assigned hostname.
+- Verdict: not compatible with the required original Host at public ingress.
+
+## Current conclusion
+
+No newly checked provider is verified to meet all requirements. Keep the GitHub Actions Apache :80 workflow as the origin-side test. Do not change Wii DNS, deploy exploit content to a public relay, or claim public Wii compatibility until an external synthetic request using Host `cfh.wapp.wii.com` succeeds over plain HTTP on public TCP/80.
+
+## Next useful test
+
+If OpenPort can be tested safely, first confirm its assigned public port. If it is not 80, stop: it can demonstrate raw TCP forwarding but cannot serve the Wii's default HTTP URL without another public front end. Do not assume a high port can be represented in DNS; DNS records do not encode TCP ports.
