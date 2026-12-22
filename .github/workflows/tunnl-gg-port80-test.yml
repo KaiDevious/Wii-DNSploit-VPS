@@ -1,0 +1,86 @@
+name: tunnl.gg port 80 and original Host test
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/tunnl-gg-port80-test.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  relay-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Start harmless Apache marker origin
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y apache2 curl
+          sudo mkdir -p /var/www/html/eula/049
+          printf '%s\n' 'WII-DNSPLOIT-TUNNL-TEST-001' | sudo tee /var/www/html/index.html >/dev/null
+          printf '%s\n' '<!doctype html><title>WII-DNSPLOIT-TUNNL-TEST-001</title><p>Harmless relay test only.</p>' | sudo tee /var/www/html/eula/049/en.html >/dev/null
+          sudo systemctl start apache2
+          curl --fail --silent http://127.0.0.1/eula/049/en.html | grep -q 'WII-DNSPLOIT-TUNNL-TEST-001'
+      - name: Establish tunnl.gg reverse tunnel
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          printf '%s\n' 'proxy.tunnl.gg ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN3HFkIcqgWI6Sa1E31KiUbcfcrX/5MZl4LnaQnUYL8K' > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+          nohup timeout 480s ssh -tt -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" -o ServerAliveInterval=30 -R 80:127.0.0.1:80 proxy.tunnl.gg > /tmp/tunnl.log 2>&1 &
+          for i in $(seq 1 30); do
+            if grep -Eo 'https://[a-z0-9-]+\.tunnl\.gg' /tmp/tunnl.log | head -n1 > /tmp/tunnel-url; then
+              break
+            fi
+            sleep 2
+          done
+          if [ ! -s /tmp/tunnel-url ]; then
+            cat /tmp/tunnl.log
+            echo 'Tunnel URL was not announced.'
+            exit 1
+          fi
+          URL="$(cat /tmp/tunnel-url)"
+          HOST="${URL#https://}"
+          echo "TUNNL_URL=$URL" >> "$GITHUB_ENV"
+          echo "TUNNL_HOST=$HOST" >> "$GITHUB_ENV"
+          echo "Tunnel URL: $URL"
+          cat /tmp/tunnl.log
+      - name: Test HTTPS tunnel and plain HTTP original Host
+        shell: bash
+        run: |
+          set -u
+          echo '--- HTTPS assigned-host test ---'
+          curl -k -sS -D /tmp/https.headers -o /tmp/https.body --max-time 20 "$TUNNL_URL/eula/049/en.html" || true
+          head -n 1 /tmp/https.headers || true
+          if grep -q 'WII-DNSPLOIT-TUNNL-TEST-001' /tmp/https.body; then
+            echo 'PASS: assigned HTTPS hostname reaches Apache.'
+          else
+            echo 'FAIL: assigned HTTPS hostname did not reach marker origin.'
+            head -c 500 /tmp/https.body || true
+          fi
+          IP="$(getent ahostsv4 "$TUNNL_HOST" | awk 'NR==1 {print $1}')"
+          if [ -z "$IP" ]; then
+            echo 'Could not resolve tunnel edge IPv4.'
+            exit 1
+          fi
+          echo "--- Plain HTTP request to edge $IP with Host cfh.wapp.wii.com ---"
+          curl -sS -D /tmp/original.headers -o /tmp/original.body --max-time 20 --resolve "cfh.wapp.wii.com:80:$IP" "http://cfh.wapp.wii.com/eula/049/en.html" || true
+          head -n 1 /tmp/original.headers || true
+          if grep -q 'WII-DNSPLOIT-TUNNL-TEST-001' /tmp/original.body; then
+            echo 'PASS: original Wii Host over plain HTTP reaches the marker origin.'
+          else
+            echo 'FAIL: original Wii Host over plain HTTP does not reach the marker origin.'
+            head -c 500 /tmp/original.body || true
+          fi
+          echo '--- Plain HTTP assigned-host control ---'
+          curl -sS -D /tmp/plain.headers -o /tmp/plain.body --max-time 20 "http://$TUNNL_HOST/eula/049/en.html" || true
+          head -n 1 /tmp/plain.headers || true
+          echo '--- End of relay qualification test ---'
+      - name: Stop tunnel
+        if: always()
+        run: pkill -f 'ssh.*proxy.tunnl.gg' || true
