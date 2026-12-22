@@ -33,21 +33,31 @@ jobs:
 
       - name: Install temporary marker rewrite for the EULA route
         run: |
-          printf 'RewriteEngine On\\nRewriteRule ^eula/049/en.html$ /index.html [L]\\n' | sudo tee /var/www/wii-dnsploit-vps/.htaccess >/dev/null
+          sudo tee /var/www/wii-dnsploit-vps/.htaccess >/dev/null <<'HTACCESS'
+          RewriteEngine On
+          RewriteRule ^eula/049/en.html$ /index.html [L]
+          HTACCESS
           sudo chmod 0644 /var/www/wii-dnsploit-vps/.htaccess
+          sudo apache2ctl -M | grep rewrite_module
+          sudo cat /var/www/wii-dnsploit-vps/.htaccess
 
       - name: Test root page, EULA route, and original Host header
         run: |
           set -eu
           for path in "/" "/eula/049/en.html"; do
             body="$(mktemp)"
-            trap 'rm -f "$body"' EXIT
-            status="$(curl --silent --show-error --output "$body" --write-out '%{http_code}' -H 'Host: cfh.wapp.wii.com' "http://127.0.0.1${path}")"
-            test "$status" = "200"
+            headers="$(mktemp)"
+            status="$(curl --silent --show-error --output "$body" --dump-header "$headers" --write-out '%{http_code}' -H 'Host: cfh.wapp.wii.com' "http://127.0.0.1${path}")"
+            if [ "$status" != "200" ]; then
+              echo "FAIL: ${path} returned HTTP ${status}"
+              cat "$headers"
+              cat /var/log/apache2/wii-dnsploit-vps-error.log || true
+              cat "$body"
+              exit 1
+            fi
             grep -Fq 'WII-DNSPLOIT-VPS-HTTP-001' "$body"
             echo "PASS: Host cfh.wapp.wii.com ${path} -> HTTP 200 marker"
-            rm -f "$body"
-            trap - EXIT
+            rm -f "$body" "$headers"
           done
 
       - name: Run project health check
