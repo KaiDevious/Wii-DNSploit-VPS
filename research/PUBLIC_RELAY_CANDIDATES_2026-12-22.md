@@ -140,6 +140,17 @@ Official documentation: https://gost.run/en/tutorials/reverse-proxy-tunnel/
 - Our x10Hosting synthetic test already sent `Host: cfh.wapp.wii.com` to the hosting IP and received the provider's generic 404, so x10's current configuration does not route that unknown Host to our account. Do not assume toggling DirectAdmin's account default will fix it without provider confirmation and a controlled test.
 - Result: no newly qualified provider. The next candidate must explicitly confirm that setting an account's primary/default domain makes its content the first/default HTTP vhost for unknown Host headers on the shared IPv4.
 
+### DOM Cloud free plan — not a catch-all solution
+
+- DOM Cloud advertises a no-payment-information free plan with 1.5 GB storage, 2 GB monthly outbound traffic, SSH/Git integration, and a `*.domcloud.dev` hostname. An invitation code is required unless the GitHub account is older than six months and has at least one follower. Source: https://domcloud.co/docs/intro/free-plan
+- Free sites have an outbound firewall blocking most third-party HTTP destinations; free-domain visitors see an interstitial/banner. The docs do not establish that a customer's site becomes the default vhost for arbitrary unrelated Host headers.
+- Verdict: not qualified. The invitation gate is an additional access barrier, and no arbitrary-Host/default-vhost support is documented. No account or site created.
+
+### Correction: Plesk "default website for an IP" is not proof of unknown-Host routing
+
+- Plesk's documented "Default site" selection is described for visitors browsing the IP address itself rather than a domain name. It should not be cited as proof that arbitrary unknown Host headers are sent to that website. Source: https://docs.plesk.com/en/administrator-documentation/server-administration/ip-addresses-management/
+- The relevant requirement remains explicit provider-side handling of unknown Host values on the shared IPv4:80 listener. A default site for IP-only requests is insufficient.
+
 ## Current conclusion
 
 No newly checked provider is verified to meet all requirements. Keep the GitHub Actions Apache :80 workflow as the origin-side test. Do not change Wii DNS, deploy exploit content to a public relay, or claim public Wii compatibility until an external synthetic request using Host `cfh.wapp.wii.com` succeeds over plain HTTP on public TCP/80.
