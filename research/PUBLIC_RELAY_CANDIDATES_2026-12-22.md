@@ -227,6 +227,15 @@ Official documentation: https://gost.run/en/tutorials/reverse-proxy-tunnel/
 - The `/linux-vps` landing page conflicts with the live inventory, plans page, and Terms of Service. It may be an unpublished/legacy offer or inconsistent marketing; do not infer that the free plan includes KVM or public IPv4.
 - Verdict: do not sign up for this as a port-80 solution. The verifiable free plan remains NAT-only and cannot accept the required public IPv4 TCP/80 request. No account or order created.
 
+### Tropic.host — promising temporary KVM candidate; public port 80 still needs verification
+
+- Official free-trial page currently advertises one Ubuntu 24.04 KVM VPS for 4–5 days, 1 vCPU, 2 GB RAM, 15 GB NVMe, full root SSH, €0, and no card/payment details. Trial can be declined after provider review; after 5 days the server/data are deleted unless balance is topped up within 24 hours. Source: https://tropic.host/en/free-vps
+- Provider's subdomain documentation says each cloud server gets its own address/wildcard, DNS records point directly to the destination, and Tropic does not proxy traffic. It supports A/AAAA/CNAME/MX/TXT/SRV records. Source: https://tropic.host/en/subdomains
+- This is materially more promising than hosted HTTPS tunnels: it appears to be a real KVM VM with root access and a direct DNS name, so Apache may be able to bind TCP/80 and receive an arbitrary HTTP Host header. However, the public documentation reviewed does not explicitly guarantee an assigned public IPv4, unrestricted inbound IPv4 TCP/80, or absence of provider-level filtering. These must be verified after provisioning.
+- Terms require account holders to be at least 18 years old and legally capable of entering a contract. Source: https://tropic.host/de/terms
+- If the user is eligible under the provider's age terms and chooses to try it, use only the no-card €0 trial; select a clean Ubuntu 24.04 image, do not top up, and do not enter payment information. After provisioning, first inspect the server's public IPv4 and assigned hostname; then configure the harmless Apache marker, permit TCP/80 in host/provider firewalls, and run the repository's `diagnostics/original-host-check.sh` against the assigned public IPv4. Keep the test harmless and do not change Wii DNS unless it passes.
+- Verdict: best new candidate found in this sweep, but not yet verified. No account created, no trial launched, no payment details entered, and no Wii DNS changes.
+
 ## Current conclusion
 
 No newly checked provider is verified to meet all requirements. Keep the GitHub Actions Apache :80 workflow as the origin-side test. Do not change Wii DNS, deploy exploit content to a public relay, or claim public Wii compatibility until an external synthetic request using Host `cfh.wapp.wii.com` succeeds over plain HTTP on public TCP/80.
