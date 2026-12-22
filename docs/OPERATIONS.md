@@ -17,6 +17,10 @@ sudo bash setup/bootstrap.sh
 
 The script installs Apache, deploys the repository's static marker page, enables the Wii DNSploit default virtual host, and allows SSH/HTTP through UFW if UFW is installed. Before installing Apache or changing sites, it saves the original enabled/disabled state and any pre-existing file with the same custom site name. Re-runs preserve the first snapshot.
 
+## Temporary GitHub Actions lab
+
+Use **Actions → Ubuntu Port 80 Lab → Run workflow** to run `setup/bootstrap.sh` on a disposable Ubuntu runner. It validates Apache on local TCP/80, the root marker page, `/eula/049/en.html`, the synthetic `Host: cfh.wapp.wii.com` request, and the project health check. The runner is temporary and inbound TCP/80 is not exposed publicly. This proves the Ubuntu/Apache configuration works, not public reachability.
+
 ## Verify
 
 From another machine, first test whether the public TCP port is reachable:
