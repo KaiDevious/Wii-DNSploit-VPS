@@ -218,6 +218,15 @@ Official documentation: https://gost.run/en/tutorials/reverse-proxy-tunnel/
 - A provider-aggregator review independently describes the offer as write-gated/unfulfilled, citing multiple Pending-order reports. Source: https://gh.fshy.ajam.dev/p/alavps/
 - Verdict: keep AlaVPS excluded. Its advertised network specs would fit the technical need if genuinely provisioned, but the contradictory card requirements and repeated Pending/non-delivery reports make it an unacceptable recommendation. This also reinforces why the user's existing GratisVPS Pending order should not be duplicated elsewhere. No signup, personal data submission, payment, or order created.
 
+### VPSFree.io apparent KVM/public-IPv4 page rechecked — not a verified free offer
+
+- Search surfaced `/linux-vps` claiming a free KVM server with 2 vCPU, 2 GB RAM, public IPv4 plus /64 IPv6, Ubuntu 24.04, and root SSH. Source: https://vpsfree.io/linux-vps
+- However, the provider's live homepage and plans inventory currently show the actual free plan as a 192 MB LXC/NAT VPS with shared IPv4, 20 forwarded ports, and no IPv6; the live inventory lists the Amsterdam free plan and paid KVM/LXC offers separately. Sources: https://vpsfree.io/ and https://vpsfree.io/plans
+- The provider's Terms of Service explicitly describe its services as isolated Linux containers/NAT VPSs, with shared public IPv4 and assigned forwarded port blocks. Source: https://vpsfree.io/terms
+- Its own NAT FAQ states shared IPv4 ports 80 and 443 belong to the host and cannot be used by the NAT VPS; only a server's own IPv6 can use those ports, or a proxy/tunnel in front. Source: https://vpsfree.io/blog/what-is-nat-vps
+- The `/linux-vps` landing page conflicts with the live inventory, plans page, and Terms of Service. It may be an unpublished/legacy offer or inconsistent marketing; do not infer that the free plan includes KVM or public IPv4.
+- Verdict: do not sign up for this as a port-80 solution. The verifiable free plan remains NAT-only and cannot accept the required public IPv4 TCP/80 request. No account or order created.
+
 ## Current conclusion
 
 No newly checked provider is verified to meet all requirements. Keep the GitHub Actions Apache :80 workflow as the origin-side test. Do not change Wii DNS, deploy exploit content to a public relay, or claim public Wii compatibility until an external synthetic request using Host `cfh.wapp.wii.com` succeeds over plain HTTP on public TCP/80.
