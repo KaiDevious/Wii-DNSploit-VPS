@@ -9,8 +9,19 @@ usage() {
 [[ $# -eq 1 ]] || { usage; exit 2; }
 SERVER_IPV4="$1"
 
-if [[ ! "${SERVER_IPV4}" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]]; then
-  echo "Provide a dotted-decimal IPv4 address." >&2
+if ! python3 - "${SERVER_IPV4}" <<'PY'
+import ipaddress
+import sys
+
+try:
+    address = ipaddress.IPv4Address(sys.argv[1])
+except ipaddress.AddressValueError:
+    raise SystemExit(1)
+if not address.is_global:
+    raise SystemExit(1)
+PY
+then
+  echo "Provide a globally routable public IPv4 address." >&2
   exit 2
 fi
 command -v curl >/dev/null 2>&1 || { echo "curl is required" >&2; exit 1; }
