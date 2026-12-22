@@ -178,6 +178,20 @@ Official documentation: https://gost.run/en/tutorials/reverse-proxy-tunnel/
 - The existing order's legacy trial description/specification differs from the newly advertised one-year free plan. Do not place a second order, upgrade, or enter payment details. First check the existing order's status in the client area. If Pending, ask support about the existing order number only; if Active, verify the provided public IP and SSH access before using it.
 - Verdict: GratisVPS is reopened for checking the already-existing $0 order only. No new order, payment, or server configuration was performed. Provisioning remains unverified.
 
+### BrowserPod Edge Portals — useful public previews, not a public port-80 server
+
+- BrowserPod runs its Linux-like microVM inside the user's browser tab, not on a persistent cloud VM. Edge Portals assign a random hostname in the form `<id>-<port>.browserportal.io` for a port opened inside the pod. Sources: https://browserpod.io/ and https://browserpod.io/features/portals/
+- The docs say anyone with the generated link can reach the server, with 1,000 Edge connected hours free per month. The public hostname is generated per port; custom domains require self-hosted Enterprise Edge.
+- This does not establish a public IPv4 TCP/80 listener or acceptance of an unrelated original `Host: cfh.wapp.wii.com`. The edge routes by its generated Portal hostname. It also requires the user's browser tab/pod to remain active, so it is not an always-on server.
+- Verdict: potentially useful for browser demos, but not suitable for the Wii's plain HTTP request to the original Nintendo hostname. No account/API key or pod was created.
+
+### Other temporary compute leads
+
+- **Tropic.host:** advertises a five-day Ubuntu 24.04 trial with root SSH and no card, but its public page describes an HTTPS-ready `*.pal.mk` address; it does not confirm raw public IPv4 TCP/80 or arbitrary original Host handling. It is time-limited and deleted unless the user tops up. Source: https://tropic.host/en/free-vps
+- **Redundant Web Services sandbox:** offers a 15-minute Ubuntu 24.04 container with no signup/card, but its page describes an isolated terminal and automatic deletion, not public inbound networking. Source: https://www.redundantwebservices.com/sandbox
+- **Prolink.org:** offers a one-hour public-IPv4 Debian VPS but requires a €0 card or IBAN verification, so it is excluded under the no-card constraint. Source: https://prolink.org/en/free-trial
+- Verdict: none of these is currently a qualifying public port-80 option. No signups or payment details entered.
+
 ## Current conclusion
 
 No newly checked provider is verified to meet all requirements. Keep the GitHub Actions Apache :80 workflow as the origin-side test. Do not change Wii DNS, deploy exploit content to a public relay, or claim public Wii compatibility until an external synthetic request using Host `cfh.wapp.wii.com` succeeds over plain HTTP on public TCP/80.
