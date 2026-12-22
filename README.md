@@ -31,7 +31,16 @@ This is the initial foundation. It can prepare an existing Debian/Ubuntu VPS. Cl
 
 5. Visit the server's public IP over HTTP to see the harmless test page.
 
-The bootstrap script installs Apache and configures a default site, including the harmless `/eula/049/en.html` marker route. It does not alter DNS, contact Nintendo services, install exploit code, or create a VPS with a provider.
+The bootstrap script installs Apache and configures a default site with `mod_rewrite` and `AllowOverride FileInfo`, ready for the project's `.htaccess`-based EULA route. Before the str2hax site is deployed, `/eula/049/en.html` is not expected to be active. The bootstrap does not alter DNS, contact Nintendo services, install exploit code, or create a VPS with a provider.
+
+After the matching str2hax build has been published to the project's GitHub Pages download path, deploy it with:
+
+```bash
+sudo bash setup/bootstrap.sh
+sudo bash setup/deploy-str2hax-site.sh
+```
+
+The deploy script verifies the public ZIP's SHA-256, checks archive entries, installs only the `.htaccess` and `haxs/` content (leaving the root marker page intact), tests the EULA HTML and payload PNG locally, and restores previous site files if verification fails. It does not change Wii DNS.
 
 ### Temporary Ubuntu lab (no VPS required)
 
