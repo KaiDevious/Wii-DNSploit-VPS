@@ -31,3 +31,14 @@ This proves the project's Ubuntu/Apache configuration works on local TCP/80 and 
 ## Next requirement
 
 A separate public ingress/VPS is still needed for a Wii to reach the server. It must accept plain HTTP on public IPv4 TCP/80 and route the original `Host: cfh.wapp.wii.com` request to this Apache site. Do not change Wii DNS until an external synthetic test passes.
+## Public endpoint diagnostic added
+
+A manual GitHub Actions workflow now accepts a public IPv4 for a server the user owns or is authorized to test. It validates the address as globally routable, checks TCP/80, then runs `diagnostics/original-host-check.sh` using curl `--resolve` to send `Host: cfh.wapp.wii.com` to that exact IP without changing DNS.
+
+Workflow: https://github.com/KaiDevious/Wii-DNSploit-VPS/actions/workflows/check-public-http.yml
+
+Validation runs succeeded:
+- https://github.com/KaiDevious/Wii-DNSploit-VPS/actions/runs/51108009788
+- https://github.com/KaiDevious/Wii-DNSploit-VPS/actions/runs/51107997704
+
+The endpoint checker does not configure or expose a server. It is a client-side probe only. A public IPv4 server with TCP/80 already reachable is still required.
