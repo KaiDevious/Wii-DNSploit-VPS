@@ -1,0 +1,72 @@
+name: GOST Wisper plain HTTP and Host test
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/gost-wisper-port80-test.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Install harmless Apache origin and GOST
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y apache2 curl jq
+          sudo mkdir -p /var/www/html/eula/049
+          printf '%s\n' '<!doctype html><title>WII-DNSPLOIT-GOST-TEST-001</title><p>Harmless relay test.</p>' | sudo tee /var/www/html/eula/049/en.html >/dev/null
+          sudo systemctl start apache2
+          curl --fail --silent http://127.0.0.1/eula/049/en.html | grep -q 'WII-DNSPLOIT-GOST-TEST-001'
+          URL="$(curl -fsSL https://api.github.com/repos/go-gost/gost/releases/latest | jq -r '.assets[] | select(.name | test("linux_amd64.*tar.gz$")) | .browser_download_url' | head -n1)"
+          if [ -z "$URL" ]; then
+            echo 'Could not find GOST Linux amd64 release asset.'
+            exit 1
+          fi
+          curl -fsSL "$URL" -o /tmp/gost.tar.gz
+          mkdir -p /tmp/gost-bin
+          tar -xzf /tmp/gost.tar.gz -C /tmp/gost-bin
+          GOST="$(find /tmp/gost-bin -type f -name gost -perm -u+x | head -n1)"
+          test -n "$GOST"
+          echo "GOST=$GOST" >> "$GITHUB_ENV"
+      - name: Start anonymous Wisper tunnel
+        shell: bash
+        run: |
+          set -euo pipefail
+          nohup "$GOST" -L 'rtcp://:0/127.0.0.1:80' -F 'tunnel+wss://wisper.gost.run:443' >/tmp/gost.log 2>&1 &
+          for i in $(seq 1 30); do
+            ENDPOINT="$(grep -Eo '"endpoint":"[a-f0-9]+' /tmp/gost.log | head -n1 | cut -d '"' -f4 || true)"
+            if [ -n "$ENDPOINT" ]; then break; fi
+            sleep 2
+          done
+          if [ -z "${ENDPOINT:-}" ]; then cat /tmp/gost.log; echo 'No endpoint allocated'; exit 1; fi
+          echo "ENDPOINT=$ENDPOINT" >> "$GITHUB_ENV"
+          echo "PUBLIC_HOST=$ENDPOINT.gost.run" >> "$GITHUB_ENV"
+          cat /tmp/gost.log
+      - name: Test assigned HTTP and original Wii Host
+        shell: bash
+        run: |
+          set -u
+          echo '--- HTTPS control ---'
+          curl -k -sS -D /tmp/https.h -o /tmp/https.b --max-time 20 "https://$PUBLIC_HOST/eula/049/en.html" || true
+          head -n1 /tmp/https.h || true
+          grep -q 'WII-DNSPLOIT-GOST-TEST-001' /tmp/https.b && echo 'PASS HTTPS marker' || { echo 'FAIL HTTPS marker'; head -c 300 /tmp/https.b || true; }
+          IP="$(getent ahostsv4 "$PUBLIC_HOST" | awk 'NR==1{print $1}')"
+          if [ -z "$IP" ]; then echo 'Endpoint DNS did not resolve'; exit 1; fi
+          echo "--- Plain HTTP assigned host ($IP) ---"
+          curl -sS -D /tmp/http.h -o /tmp/http.b --max-time 20 "http://$PUBLIC_HOST/eula/049/en.html" || true
+          head -n1 /tmp/http.h || true
+          grep -q 'WII-DNSPLOIT-GOST-TEST-001' /tmp/http.b && echo 'PASS assigned HTTP marker' || { echo 'FAIL assigned HTTP marker'; head -c 300 /tmp/http.b || true; }
+          echo '--- Plain HTTP with original Host ---'
+          curl -sS -D /tmp/orig.h -o /tmp/orig.b --max-time 20 --resolve "cfh.wapp.wii.com:80:$IP" 'http://cfh.wapp.wii.com/eula/049/en.html' || true
+          head -n1 /tmp/orig.h || true
+          grep -q 'WII-DNSPLOIT-GOST-TEST-001' /tmp/orig.b && echo 'PASS original Host marker' || { echo 'FAIL original Host marker'; head -c 300 /tmp/orig.b || true; }
+      - name: Stop tunnel
+        if: always()
+        run: pkill -f 'gost.*wisper.gost.run' || true
