@@ -70,6 +70,18 @@ Official docs: https://tunnl.gg/docs
 - Synthetic plain HTTP request to the relay edge IP with `Host: cfh.wapp.wii.com` returned `409 Conflict`, Cloudflare error 1001; the marker origin was not reached.
 - Verdict: **not compatible** with the Wii's original plain-HTTP Host request. The temporary tunnel was stopped at job end.
 
+### GOST Wisper — tested, rejected
+
+Official documentation: https://gost.run/en/tutorials/reverse-proxy-tunnel/
+
+- GOST's public Wisper service anonymously allocates a temporary endpoint, documented as valid for 24 hours. It exposes the service at an assigned `*.gost.run` hostname.
+- GitHub Actions test commit: `6b74343485c3f320847f90a070f96df120e90962`.
+- Workflow run: https://github.com/KaiDevious/Wii-DNSploit-VPS/actions/runs/51100446972
+- Harmless Apache marker reached through assigned HTTPS endpoint: `HTTP/2 200`.
+- Plain HTTP to assigned hostname returned `301 Moved Permanently` from Cloudflare.
+- Synthetic plain HTTP request with `Host: cfh.wapp.wii.com` returned `409 Conflict`, Cloudflare error 1001; marker origin was not reached.
+- Verdict: **not compatible** with original Wii plain-HTTP Host request. Tunnel process stopped after test.
+
 ## Current conclusion
 
 No newly checked provider is verified to meet all requirements. Keep the GitHub Actions Apache :80 workflow as the origin-side test. Do not change Wii DNS, deploy exploit content to a public relay, or claim public Wii compatibility until an external synthetic request using Host `cfh.wapp.wii.com` succeeds over plain HTTP on public TCP/80.
