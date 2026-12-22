@@ -103,6 +103,19 @@ Official documentation: https://gost.run/en/tutorials/reverse-proxy-tunnel/
 - **HOKAS:** advertises a free PHP container and browser-based file manager, but its own-hostname ingress model does not establish arbitrary Host acceptance; previous browser verification friction makes it a poor next step. Source: https://hokas.net/free-php-hosting
 - Verdict: FreeWHA is the only newly identified shared-host candidate worth keeping on a watchlist for a later controlled-host test. None is currently verified for original Wii Host delivery. No accounts were created and no DNS was changed.
 
+### FreeWHA terms review — disqualified for this project
+
+- FreeWHA advertises Apache 2.4, mod_rewrite, .htaccess, free subdomains, and free hosting. Source: https://freewha.com/
+- Its own error/terms page explicitly prohibits private projects, test websites, APIs, bots, password-protected sites, streaming, and storage on the free tier; accounts may be terminated. Source: https://err.freewebhostingarea.com/not_allowed.html
+- Our harmless marker/Host-header validation site is a test project, so using this free plan would violate the provider's stated terms. Do not register or deploy the project there.
+- The provider also does not document arbitrary unknown Host-header routing. Verdict: disqualified on terms and unverified routing, despite Apache feature compatibility.
+
+### 67hosting — not yet qualified
+
+- Documentation advertises free static sites on `name.host67.com` and custom-domain A-record setup. Source: https://host67.com/docs
+- It documents no arbitrary Host-header/default-vhost behavior, no evidence that a custom domain can be skipped, and no confirmation of original-host acceptance. Static hosting may route only registered site hostnames.
+- Verdict: informational lead only; no account or deployment until provider documents or confirms catch-all Host behavior and permitted testing.
+
 ## Current conclusion
 
 No newly checked provider is verified to meet all requirements. Keep the GitHub Actions Apache :80 workflow as the origin-side test. Do not change Wii DNS, deploy exploit content to a public relay, or claim public Wii compatibility until an external synthetic request using Host `cfh.wapp.wii.com` succeeds over plain HTTP on public TCP/80.
