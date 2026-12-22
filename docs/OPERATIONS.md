@@ -63,3 +63,19 @@ Rollback does **not** uninstall Apache, delete the marker page, remove UFW rules
 ## Secrets
 
 Do not paste provider API tokens into issues, commits, workflow YAML, or chat logs. Use the provider's own secret manager or GitHub Actions encrypted secrets when a future adapter is implemented.
+
+
+## Deploy the built str2hax site
+
+The Wii DNSploit build workflow publishes the CI-built archive and checksum at `https://kaidevious.github.io/Wii-DNSploit/downloads/`. On the VPS, first update Apache configuration so `mod_rewrite` is enabled and the default vhost allows `FileInfo` overrides, then deploy:
+
+```bash
+cd Wii-DNSploit-VPS
+git pull --ff-only
+sudo bash setup/bootstrap.sh
+sudo bash setup/deploy-str2hax-site.sh
+```
+
+The deployment script checks the downloaded archive against its published SHA-256 checksum, verifies required files, installs the root and `haxs/` rewrite rules, and tests `/eula/049/en.html` plus `haxs/payload.png` locally using `Host: cfh.wapp.wii.com`. Existing `.htaccess` and `haxs/` content are backed up under `/var/backups/wii-dnsploit-vps/`; if local verification fails, the previous files are restored. The root `index.html` marker remains untouched.
+
+This is a server-side package and routing check only. It does not prove Wii browser compatibility or exploit execution. Keep Wii DNS unchanged until a separate controlled hardware-test plan is reviewed and explicitly approved.
