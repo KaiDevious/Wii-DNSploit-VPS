@@ -168,6 +168,16 @@ Official documentation: https://gost.run/en/tutorials/reverse-proxy-tunnel/
 - **GratisVPS:** excluded by the user's explicit instruction; do not revisit or recommend it.
 - Verdict: none of these is a viable replacement for a public IPv4:80 listener accepting the original unowned Host header. No account was created and no payment or DNS change was made.
 
+### GratisVPS re-check — existing free trial order is not yet confirmed provisioned (2026-12-22)
+
+- The user's existing order confirmation for order `4991560301` identifies product `Free VPS (Trial) - KVM VPS Free Trial`, Los Angeles (2Gbps), Ubuntu 24.04, and $0 due. The email says a separate setup email will follow; no server IP or credentials are included in the confirmation.
+- Gmail search of the connected inbox found the order confirmation dated 2026-12-21 but no subsequent GratisVPS provisioning/activation email or server credentials as of this check. This is evidence of no email found in that inbox search, not proof that the provider's control panel has no status update.
+- The confirmation's “click here” link points to a generic knowledgebase article about activating/knowing when a VPS is ready, not an order-specific activation token. The provider's own guide says to check Client Area → Services → Your VPS; status Pending means not ready, Active means ready, and a ready server email should contain IP, root username/password and OS details. Source: https://gratisvps.net/manage/knowledgebase/8/How-to-Know-When-Your-VPS-Is-Ready.html
+- Current public site advertises a new $0 free plan with 2 vCPU, 2 GB RAM, 40 GB NVMe, 5 TB/month, shared IPv4+IPv6, and a one-year term. Source: https://gratisvps.net/
+- Current order catalog lists a $0 KVM VPS Free Trial separately; the paid KVM VPS Pro item shows out of stock. Source: https://gratisvps.net/manage/store/free-vps
+- The existing order's legacy trial description/specification differs from the newly advertised one-year free plan. Do not place a second order, upgrade, or enter payment details. First check the existing order's status in the client area. If Pending, ask support about the existing order number only; if Active, verify the provided public IP and SSH access before using it.
+- Verdict: GratisVPS is reopened for checking the already-existing $0 order only. No new order, payment, or server configuration was performed. Provisioning remains unverified.
+
 ## Current conclusion
 
 No newly checked provider is verified to meet all requirements. Keep the GitHub Actions Apache :80 workflow as the origin-side test. Do not change Wii DNS, deploy exploit content to a public relay, or claim public Wii compatibility until an external synthetic request using Host `cfh.wapp.wii.com` succeeds over plain HTTP on public TCP/80.
