@@ -16,7 +16,7 @@ trap cleanup EXIT
 
 install -d -m 0755 "${DOCROOT}"
 install -m 0644 "${ROOT}/webserver/index.html" "${DOCROOT}/index.html"
-cat > "${DOCROOT}/.htaccess" <<\'HTACCESS\'
+cat > "${DOCROOT}/.htaccess" <<'HTACCESS'
 RewriteEngine On
 RewriteRule ^eula/049/en.html$ /index.html [L]
 HTACCESS
