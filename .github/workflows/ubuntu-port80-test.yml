@@ -5,6 +5,8 @@ on:
   push:
     paths:
       - "webserver/**"
+      - "setup/**"
+      - "monitoring/**"
       - "tests/test-apache-vhost.sh"
       - ".github/workflows/ubuntu-port80-test.yml"
 
@@ -13,67 +15,41 @@ permissions:
 
 jobs:
   port-80-lab:
-    name: Temporary Ubuntu Apache :80 test
+    name: Bootstrap Ubuntu Apache on TCP 80
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Install Apache and curl
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y apache2 curl
+      - name: Bootstrap the actual project server
+        run: sudo bash setup/bootstrap.sh
 
-      - name: Prepare harmless marker page and EULA test route
+      - name: Verify Apache is listening on port 80
         run: |
-          sudo mkdir -p /var/www/html/eula/049
-          sudo cp webserver/index.html /var/www/html/index.html
-          sudo cp webserver/index.html /var/www/html/eula/049/en.html
-          sudo chown -R www-data:www-data /var/www/html
-
-      - name: Configure and start Apache on port 80
-        run: |
-          sudo tee /etc/apache2/ports.conf >/dev/null <<'EOF'
-          Listen 80
-          EOF
-          sudo tee /etc/apache2/sites-available/000-default.conf >/dev/null <<'EOF'
-          <VirtualHost *:80>
-              ServerName default.invalid
-              DocumentRoot /var/www/html
-              <Directory /var/www/html>
-                  Options -Indexes
-                  AllowOverride None
-                  Require all granted
-              </Directory>
-          </VirtualHost>
-          EOF
           sudo apache2ctl configtest
-          sudo systemctl enable apache2
-          sudo systemctl restart apache2
+          sudo systemctl is-active --quiet apache2
           sudo ss -ltn | grep -E 'LISTEN.+:80[[:space:]]'
 
-      - name: Test direct HTTP and Nintendo EULA Host header
+      - name: Test root page, EULA route, and original Host header
         run: |
           set -eu
-          direct="$(mktemp)"
-          routed="$(mktemp)"
-          trap 'rm -f "$direct" "$routed"' EXIT
+          for path in "/" "/eula/049/en.html"; do
+            body="$(mktemp)"
+            trap 'rm -f "$body"' EXIT
+            status="$(curl --silent --show-error --output "$body" --write-out '%{http_code}' -H 'Host: cfh.wapp.wii.com' "http://127.0.0.1${path}")"
+            test "$status" = "200"
+            grep -Fq 'WII-DNSPLOIT-VPS-HTTP-001' "$body"
+            echo "PASS: Host cfh.wapp.wii.com ${path} -> HTTP 200 marker"
+            rm -f "$body"
+            trap - EXIT
+          done
 
-          direct_code="$(curl --silent --show-error --output "$direct" --write-out '%{http_code}' http://127.0.0.1/)"
-          test "$direct_code" = "200"
-          grep -q 'WII-DNSPLOIT-VPS-HTTP-001' "$direct"
+      - name: Run project health check
+        run: bash monitoring/health-check.sh http://127.0.0.1/eula/049/en.html
 
-          routed_code="$(curl --silent --show-error --output "$routed" --write-out '%{http_code}' -H 'Host: cfh.wapp.wii.com' http://127.0.0.1/eula/049/en.html)"
-          test "$routed_code" = "200"
-          grep -q 'WII-DNSPLOIT-VPS-HTTP-001' "$routed"
-
-          content_type="$(curl --silent --show-error --output /dev/null --write-out '%{content_type}' -H 'Host: cfh.wapp.wii.com' http://127.0.0.1/eula/049/en.html)"
-          case "$content_type" in
-            text/html*) ;;
-            *) echo "Unexpected content type: $content_type"; exit 1 ;;
-          esac
-
-          echo "PASS: Ubuntu runner served the harmless marker over local TCP/80."
-          echo "PASS: Host cfh.wapp.wii.com and /eula/049/en.html returned HTTP 200."
-          echo "LIMIT: This runner is temporary and localhost-only; it is not a public Wii-accessible VPS."
+      - name: Record the network boundary
+        run: |
+          echo "PASS: Apache is running inside the Ubuntu Actions runner on TCP/80."
+          echo "LIMIT: This runner is temporary and does not expose inbound TCP/80 publicly."
+          echo "LIMIT: This validates HTTP hosting only, not Wii exploit execution."
