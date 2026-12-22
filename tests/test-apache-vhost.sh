@@ -16,10 +16,15 @@ trap cleanup EXIT
 
 install -d -m 0755 "${DOCROOT}"
 install -m 0644 "${ROOT}/webserver/index.html" "${DOCROOT}/index.html"
+cat > "${DOCROOT}/.htaccess" <<\'HTACCESS\'
+RewriteEngine On
+RewriteRule ^eula/049/en.html$ /index.html [L]
+HTACCESS
 sed "s|/var/www/wii-dnsploit-vps|${DOCROOT}|g" \
   "${ROOT}/setup/apache-default.conf" > "${SITE}"
 chmod 0644 "${SITE}"
 
+a2enmod rewrite >/dev/null
 a2dissite 000-default.conf >/dev/null 2>&1 || true
 a2ensite 000-wii-dnsploit-ci.conf >/dev/null
 apache2ctl configtest
