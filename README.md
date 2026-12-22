@@ -7,6 +7,7 @@ A provider-neutral toolkit for provisioning, configuring, and monitoring Linux V
 ## Goals
 
 - Prepare a fresh Ubuntu or Debian VPS for hosting and diagnostics.
+- Run the same Apache bootstrap in a temporary GitHub Actions Ubuntu runner for repeatable port-80 validation.
 - Install and configure Apache with a predictable default virtual host.
 - Provide harmless HTTP marker pages and Host-header diagnostics.
 - Apply a conservative firewall baseline.
@@ -30,7 +31,11 @@ This is the initial foundation. It can prepare an existing Debian/Ubuntu VPS. Cl
 
 5. Visit the server's public IP over HTTP to see the harmless test page.
 
-The bootstrap script installs Apache and configures a default site. It does not alter DNS, contact Nintendo services, install exploit code, or create a VPS with a provider.
+The bootstrap script installs Apache and configures a default site, including the harmless `/eula/049/en.html` marker route. It does not alter DNS, contact Nintendo services, install exploit code, or create a VPS with a provider.
+
+### Temporary Ubuntu lab (no VPS required)
+
+Open **Actions → Ubuntu Port 80 Lab → Run workflow**. The workflow runs the repository bootstrap on a temporary Ubuntu runner, confirms Apache is listening on TCP/80, and checks the EULA route with `Host: cfh.wapp.wii.com`. The runner is destroyed after the job. GitHub Actions does not expose that runner's port 80 to the public internet, so this is a local integration test—not a public website or Wii-accessible server.
 
 ## Repository layout
 
