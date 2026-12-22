@@ -42,3 +42,11 @@ Validation runs succeeded:
 - https://github.com/KaiDevious/Wii-DNSploit-VPS/actions/runs/51107997704
 
 The endpoint checker does not configure or expose a server. It is a client-side probe only. A public IPv4 server with TCP/80 already reachable is still required.
+## Live Tropic.host VPS verification
+
+- User reported the Tropic.host Ubuntu 26.04 LTS console was up and Apache was listening on `*:80`.
+- Public endpoint workflow run: https://github.com/KaiDevious/Wii-DNSploit-VPS/actions/runs/51114269581
+- Target: `195.123.6.193`.
+- GitHub Actions verified the address is globally routable, TCP connection to `195.123.6.193:80` succeeds, and `Host: cfh.wapp.wii.com` with `/eula/049/en.html` returns HTTP 200, `text/html`, and marker `WII-DNSPLOIT-VPS-HTTP-001`.
+- This is a successful external plain-HTTP routing test to the user's VPS. It proves public IPv4 TCP/80 ingress and original Host-header routing for the harmless marker. It does not prove Wii browser compatibility, EULA application behavior, or exploit execution.
+- Do not change Wii DNS yet. Next server-side milestone is deploy/validate the correct project artifact and keep the marker rollback path. Hardware testing should be a separate, explicit step after checking the exact content and rollback procedure.
