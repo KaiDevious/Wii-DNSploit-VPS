@@ -27,7 +27,7 @@ jobs:
           import ipaddress, os
           value = os.environ["SERVER_IPV4"].strip()
           address = ipaddress.ip_address(value)
-          if address.version != 4 or address.is_private or address.is_loopback or address.is_link_local or address.is_multicast or address.is_reserved:
+          if address.version != 4 or not address.is_global:
               raise SystemExit("Provide a public IPv4 address.")
           print(f"Testing authorized public endpoint: {address}")
           PY
