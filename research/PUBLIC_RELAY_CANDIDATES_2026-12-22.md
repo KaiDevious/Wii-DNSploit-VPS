@@ -192,6 +192,14 @@ Official documentation: https://gost.run/en/tutorials/reverse-proxy-tunnel/
 - **Prolink.org:** offers a one-hour public-IPv4 Debian VPS but requires a €0 card or IBAN verification, so it is excluded under the no-card constraint. Source: https://prolink.org/en/free-trial
 - Verdict: none of these is currently a qualifying public port-80 option. No signups or payment details entered.
 
+### NAT VPS re-check: Natbox and current GratisVPS free plan
+
+- **Natbox free trial:** official FAQ states the five forwarded IPv4 ports include SSH plus four high-numbered app ports; public IPv4 TCP/80 and 443 are shared and routed only for domains verified in the Domains tab. An unlinked Host receives a provider error page. The domain-verification requirement cannot be met for `cfh.wapp.wii.com`, which the user does not own. Sources: https://natbox.io/faq and https://natbox.io/docs
+- Natbox's trial is one month, no card, but drops are extremely limited and its own history says slots sell out in under minutes. Even if obtained, the domain-routing restriction disqualifies it for the original Nintendo Host header.
+- **GratisVPS current free plan:** official docs now clarify shared IPv4 means services are reached through ports assigned to the server; a dedicated IPv4 is a paid-plan feature. Public IPv6 is assigned separately. Sources: https://gratisvps.net/free-vps-server.html and https://gratisvps.net/plans.html
+- The user's existing legacy trial order remains Pending. Do not create another order. If it is eventually provisioned, inspect its assigned IPv4 ports and IPv6 details before installing Apache. An arbitrary high IPv4 port will not satisfy the Wii's URL, which defaults to TCP/80. A public IPv6 address is not useful unless the Wii/network path supports IPv6; do not assume that.
+- Verdict: neither Natbox nor the current GratisVPS free tier is presently proven to provide public IPv4 TCP/80 with arbitrary Host preservation. No signup, order, payment, or DNS change made.
+
 ## Current conclusion
 
 No newly checked provider is verified to meet all requirements. Keep the GitHub Actions Apache :80 workflow as the origin-side test. Do not change Wii DNS, deploy exploit content to a public relay, or claim public Wii compatibility until an external synthetic request using Host `cfh.wapp.wii.com` succeeds over plain HTTP on public TCP/80.
