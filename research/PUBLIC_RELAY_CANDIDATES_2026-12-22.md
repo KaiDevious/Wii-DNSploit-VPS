@@ -124,6 +124,14 @@ Official documentation: https://gost.run/en/tutorials/reverse-proxy-tunnel/
 - InfinityFree's own forum confirms wildcard subdomains are not supported on its free tier and each hostname must be added individually. This does not prove all arbitrary-host behavior, but it rules out treating wildcard DNS as a workaround there. Source: https://forum.infinityfree.com/t/wildcard-subdomain-shows-domain-suspended-although-dns-points-correctly/117128
 - Consequence: the remaining viable hosting route is either (a) a provider explicitly offering a customer-selectable default vhost on the shared public IPv4:80 listener, or (b) a free public HTTP reverse proxy that accepts arbitrary Host values at ingress and forwards the original Host unchanged. No newly discovered service has yet documented all of those properties.
 
+### Apache matching nuance — default name-based vhost vs `_default_`
+
+- Apache distinguishes an unknown Host on an address/port that already has name-based vhosts from a request to an address/port with no matching vhost set.
+- When the address/port is already used by name-based vhosts, an unknown or absent Host is served by the first configured name-based vhost. The special `<VirtualHost _default_:80>` does **not** override that case. Source: https://httpd.apache.org/docs/current/en/vhosts/examples.html
+- Apache's in-depth matching documentation confirms that vhost order matters for each address set and that the main server only handles requests when no vhost matches the destination address/port. Source: https://httpd.apache.org/docs/current/vhosts/details.html
+- Plesk documents a provider-level "default domain" and "default virtual host" resolution path for requests whose hostname does not match a configured site. This confirms the feature exists in control panels, but does not show that a shared-hosting customer can select their account as the default. Source: https://docs.plesk.com/en/for-hosters-and-providers/advanced-admin-linux/virtual-hosts-configuration/about-virtual-hosts-configuration/
+- Search outcome: no newly verified free provider was found that gives a normal customer control of the first/default vhost on a shared public IPv4:80 listener. No new signup or deployment recommended.
+
 ## Current conclusion
 
 No newly checked provider is verified to meet all requirements. Keep the GitHub Actions Apache :80 workflow as the origin-side test. Do not change Wii DNS, deploy exploit content to a public relay, or claim public Wii compatibility until an external synthetic request using Host `cfh.wapp.wii.com` succeeds over plain HTTP on public TCP/80.
