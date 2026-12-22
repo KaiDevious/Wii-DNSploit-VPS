@@ -88,6 +88,13 @@ Official documentation: https://gost.run/en/tutorials/reverse-proxy-tunnel/
 - **Openport.io HTTP forwarding** is a separate service/product. Its docs confirm public HTTP on port 80, but routing is hostname-based and the application receives the generated `*.u.openport.io` Host header, not the original Host. A free account is required for HTTP forwarding. Source: https://openport.readthedocs.io/en/latest/http_forwarding.html
 - Verdict: neither documented option meets both fixed public TCP/80 and original Host preservation. No signup or test tunnel was created.
 
+### HYEHOST free shared hosting — lead paused / Host routing unknown
+
+- Official free-hosting page advertises $0 hosting, no card, DirectAdmin + LiteSpeed, one site, and 30-day manual renewal. It is for genuine personal/non-commercial websites and testing. Source: https://hyehost.org/free-hosting
+- The page says the site can be published to a free hosted domain, but does not document an arbitrary-host/default-vhost feature or confirm plain HTTP ingress behavior for an unrelated Host header.
+- HYEHOST's own blog currently says new shared, WordPress, reseller, and free-hosting orders are paused. Source: https://hyehost.org/blog/web-hosting-vs-vps-hosting
+- Verdict: not testable as a current candidate; do not create an account or assume it would accept `Host: cfh.wapp.wii.com`. Revisit only if orders reopen and the provider confirms default-vhost behavior or offers an authorized controlled-host test.
+
 ## Current conclusion
 
 No newly checked provider is verified to meet all requirements. Keep the GitHub Actions Apache :80 workflow as the origin-side test. Do not change Wii DNS, deploy exploit content to a public relay, or claim public Wii compatibility until an external synthetic request using Host `cfh.wapp.wii.com` succeeds over plain HTTP on public TCP/80.
