@@ -38,7 +38,15 @@ curl -i --resolve controlled.example:80:SERVER_PUBLIC_IP -H 'Host: controlled.ex
 
 The TCP check performs hostname resolution (if applicable) and attempts a real TCP connection. Run it from a machine outside the VPS network to test provider-side inbound reachability. A successful guest-local check does not prove that the public provider firewall or port mapping permits inbound traffic.
 
-Replace the example hostname and IP with values you control. Do not test against Nintendo production hostnames.
+For the Wii Host-header compatibility check, run the dedicated diagnostic against only your own server IP:
+
+```bash
+bash diagnostics/original-host-check.sh SERVER_PUBLIC_IPV4
+```
+
+This pins `cfh.wapp.wii.com` to the supplied IP with curl's `--resolve`; it does not alter DNS. It checks the exact `/eula/049/en.html` path, HTTP 200, `text/html`, and the harmless marker. Do not run it against an address you do not control, and do not change the Wii's DNS based on this check alone.
+
+Replace the example hostname and IP with values you control. Do not test against Nintendo production IPs or services.
 
 ## Rollback
 
