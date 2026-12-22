@@ -41,7 +41,7 @@ Open **Actions → Ubuntu Port 80 Lab → Run workflow**. The workflow runs the 
 
 - `setup/` — host bootstrap, Apache virtual-host template, and rollback.
 - `webserver/` — harmless test page.
-- `diagnostics/` — DNS resolution, TCP reachability, HTTP, and Host-header checks.
+- `diagnostics/` — DNS resolution, TCP reachability, HTTP, and Host-header checks, including a public-endpoint test for the original Wii Host header.
 - `provisioning/` — provider adapter contract and safe provisioning policy.
 - `monitoring/` — local health check.
 - `research/` — provider compatibility notes.
