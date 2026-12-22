@@ -151,6 +151,14 @@ Official documentation: https://gost.run/en/tutorials/reverse-proxy-tunnel/
 - Plesk's documented "Default site" selection is described for visitors browsing the IP address itself rather than a domain name. It should not be cited as proof that arbitrary unknown Host headers are sent to that website. Source: https://docs.plesk.com/en/administrator-documentation/server-administration/ip-addresses-management/
 - The relevant requirement remains explicit provider-side handling of unknown Host values on the shared IPv4:80 listener. A default site for IP-only requests is insufficient.
 
+### Virtualmin customer toggle — technically ideal, but requires server-level hosting
+
+- Virtualmin exposes `Default website for IP address` under Web Configuration → Website Options. Its documented behavior is to serve the selected virtual server for requests whose hostname does not match a configured Virtualmin domain. Source: https://www.virtualmin.com/docs/server-components/virtual-servers/
+- Community examples confirm this catches nonexistent hostnames on that server, not just requests made by IP address. Source: https://forum.virtualmin.com/t/any-non-existant-subdomain-shows-main-website/117984
+- Important limitation: Virtualmin is a server administration panel installed by the VPS/server operator. This is not a feature a typical shared-hosting customer can enable through .htaccess or an ordinary account panel. It requires the hosting provider to expose the setting or grant control of the Virtualmin server.
+- Plesk likewise has a provider-admin setting to assign a default website to an IP address; official docs place it under IP Addresses management. Source: https://docs.plesk.com/en/administrator-documentation/server-administration/ip-addresses-management/
+- No free, no-card provider found in this pass that offers this control to an ordinary shared-hosting account. No signups, purchases, or network changes.
+
 ## Current conclusion
 
 No newly checked provider is verified to meet all requirements. Keep the GitHub Actions Apache :80 workflow as the origin-side test. Do not change Wii DNS, deploy exploit content to a public relay, or claim public Wii compatibility until an external synthetic request using Host `cfh.wapp.wii.com` succeeds over plain HTTP on public TCP/80.
