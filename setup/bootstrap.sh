@@ -59,6 +59,7 @@ apt-get install -y apache2 curl ca-certificates
 
 install -m 0644 "${PAGE_SOURCE}" "${DOCROOT}/index.html"
 
+a2enmod rewrite >/dev/null
 install -m 0644 "${SCRIPT_DIR}/apache-default.conf" "${SITE_AVAILABLE}"
 
 a2dissite 000-default.conf >/dev/null 2>&1 || true
