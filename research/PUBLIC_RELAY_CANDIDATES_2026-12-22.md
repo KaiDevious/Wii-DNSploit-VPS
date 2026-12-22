@@ -200,6 +200,16 @@ Official documentation: https://gost.run/en/tutorials/reverse-proxy-tunnel/
 - The user's existing legacy trial order remains Pending. Do not create another order. If it is eventually provisioned, inspect its assigned IPv4 ports and IPv6 details before installing Apache. An arbitrary high IPv4 port will not satisfy the Wii's URL, which defaults to TCP/80. A public IPv6 address is not useful unless the Wii/network path supports IPv6; do not assume that.
 - Verdict: neither Natbox nor the current GratisVPS free tier is presently proven to provide public IPv4 TCP/80 with arbitrary Host preservation. No signup, order, payment, or DNS change made.
 
+### Fresh hosting sweep — no new qualifying public TCP/80 ingress found
+
+- Rechecked current public offers for free no-card compute: GratisVPS free KVM now advertises shared IPv4+IPv6 but does not advertise a dedicated IPv4 on the free plan; existing order remains Pending. Source: https://gratisvps.net/
+- VPSFree.io currently advertises NAT LXC instances with 20 forwarded ports on shared IPv4, but its free plan documentation reserves public 80/443 for the host; KVM dedicated IPv4 offers are separate. Sources: https://vpsfree.io/ and https://vpsfree.io/blog/what-is-nat-vps
+- Natbox trial advertises five forwarded IPv4 ports and a routed IPv6 /80, but public web ports use provider domain routing and require a verified domain; no arbitrary Host routing for `cfh.wapp.wii.com`. Source: https://natbox.io/free-vps-trial
+- Simafri advertises free root VPS with public IPv6 and IPv4 HTTP/HTTPS through a front end, but requires a domain the user owns and verifies; therefore it cannot route the unowned Nintendo hostname. Source: https://www.simafri.com/en/free-vps/
+- Prolink's one-hour public IPv4 Debian trial requires €0 card or IBAN verification, excluded by the no-card requirement. Source: https://prolink.org/en/free-trial
+- Search also surfaced AlaVPS and FreeVPS.edu.pl, but these had already been rejected in prior research for trust/eligibility concerns; do not re-recommend or create accounts absent materially new evidence.
+- Result: no new provider meets free/no-card + public IPv4 TCP/80 + plain HTTP + arbitrary original Host preservation. Continue using the passing Actions Ubuntu lab for configuration tests only. No Wii DNS change, no new VPS order, and no payment.
+
 ## Current conclusion
 
 No newly checked provider is verified to meet all requirements. Keep the GitHub Actions Apache :80 workflow as the origin-side test. Do not change Wii DNS, deploy exploit content to a public relay, or claim public Wii compatibility until an external synthetic request using Host `cfh.wapp.wii.com` succeeds over plain HTTP on public TCP/80.
