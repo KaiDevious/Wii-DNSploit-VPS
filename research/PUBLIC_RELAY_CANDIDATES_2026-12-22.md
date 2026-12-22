@@ -210,6 +210,14 @@ Official documentation: https://gost.run/en/tutorials/reverse-proxy-tunnel/
 - Search also surfaced AlaVPS and FreeVPS.edu.pl, but these had already been rejected in prior research for trust/eligibility concerns; do not re-recommend or create accounts absent materially new evidence.
 - Result: no new provider meets free/no-card + public IPv4 TCP/80 + plain HTTP + arbitrary original Host preservation. Continue using the passing Actions Ubuntu lab for configuration tests only. No Wii DNS change, no new VPS order, and no payment.
 
+### AlaVPS re-check — still excluded; independent reports match the user's Pending-order problem
+
+- AlaVPS's current marketing pages claim a free KVM VPS with dedicated IPv4, full root, and no card. However, the same site's pages conflict: one says no billing details ever, while its homepage FAQ says a credit card is required for verification and the free period is promotional (typically 1–3 months). Sources: https://alavps.com/vps.html and https://alavps.com/index.html
+- Independent Trustpilot profile currently shows 1.8/5 from 15 reviews, with 93% one-star. Recent reviews describe free VPS orders remaining Pending, no IP/SSH delivery, and unanswered support. Source: https://www.trustpilot.com/review/alavps.com
+- ScamAdviser and Gridinsoft also show very low trust/reputation signals; these are third-party risk assessments, not proof of fraud. Sources: https://www.scamadviser.com/check-website/alavps.com and https://gridinsoft.com/online-virus-scanner/url/alavps-com
+- A provider-aggregator review independently describes the offer as write-gated/unfulfilled, citing multiple Pending-order reports. Source: https://gh.fshy.ajam.dev/p/alavps/
+- Verdict: keep AlaVPS excluded. Its advertised network specs would fit the technical need if genuinely provisioned, but the contradictory card requirements and repeated Pending/non-delivery reports make it an unacceptable recommendation. This also reinforces why the user's existing GratisVPS Pending order should not be duplicated elsewhere. No signup, personal data submission, payment, or order created.
+
 ## Current conclusion
 
 No newly checked provider is verified to meet all requirements. Keep the GitHub Actions Apache :80 workflow as the origin-side test. Do not change Wii DNS, deploy exploit content to a public relay, or claim public Wii compatibility until an external synthetic request using Host `cfh.wapp.wii.com` succeeds over plain HTTP on public TCP/80.
