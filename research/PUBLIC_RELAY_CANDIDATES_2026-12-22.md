@@ -95,6 +95,14 @@ Official documentation: https://gost.run/en/tutorials/reverse-proxy-tunnel/
 - HYEHOST's own blog currently says new shared, WordPress, reseller, and free-hosting orders are paused. Source: https://hyehost.org/blog/web-hosting-vs-vps-hosting
 - Verdict: not testable as a current candidate; do not create an account or assume it would accept `Host: cfh.wapp.wii.com`. Revisit only if orders reopen and the provider confirms default-vhost behavior or offers an authorized controlled-host test.
 
+### Additional shared-hosting leads — feature claims do not establish catch-all Host support
+
+- **FreeWHA (Free Web Hosting Area):** advertises free subdomains, Apache 2.4, `.htaccess`/mod_rewrite, and explicitly says HTTPS support is still under revision. This makes it a plausible plain-HTTP shared-hosting test target, but its public page does not state that unknown Host headers are routed to a customer's account. An account and assigned server IP would be needed for a meaningful synthetic test. Source: https://www.freewebhostingarea.com/
+- **HostingOne:** advertises a $0 PHP/cPanel plan, free subdomain option, and LiteSpeed. It documents neither default-vhost control nor arbitrary Host handling. Source: https://www.hostingone.net/free-web-hosting/php/
+- **GoogieHost:** advertises free DirectAdmin/LiteSpeed hosting with free subdomains and SSL, but does not document catch-all Host routing. It is also a previously investigated provider; do not repeat signup or verification attempts without new evidence. Source: https://googiehost.com/freephphosting
+- **HOKAS:** advertises a free PHP container and browser-based file manager, but its own-hostname ingress model does not establish arbitrary Host acceptance; previous browser verification friction makes it a poor next step. Source: https://hokas.net/free-php-hosting
+- Verdict: FreeWHA is the only newly identified shared-host candidate worth keeping on a watchlist for a later controlled-host test. None is currently verified for original Wii Host delivery. No accounts were created and no DNS was changed.
+
 ## Current conclusion
 
 No newly checked provider is verified to meet all requirements. Keep the GitHub Actions Apache :80 workflow as the origin-side test. Do not change Wii DNS, deploy exploit content to a public relay, or claim public Wii compatibility until an external synthetic request using Host `cfh.wapp.wii.com` succeeds over plain HTTP on public TCP/80.
