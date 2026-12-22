@@ -159,6 +159,15 @@ Official documentation: https://gost.run/en/tutorials/reverse-proxy-tunnel/
 - Plesk likewise has a provider-admin setting to assign a default website to an IP address; official docs place it under IP Addresses management. Source: https://docs.plesk.com/en/administrator-documentation/server-administration/ip-addresses-management/
 - No free, no-card provider found in this pass that offers this control to an ordinary shared-hosting account. No signups, purchases, or network changes.
 
+### Re-check of free VPS/NAT options — public port 80 still unavailable
+
+- **VPSFree.io:** current official terms describe free servers as LXC/NAT containers with a shared public IPv4 and assigned forwarded-port blocks; free instances run 10 days and require sponsor renewals. Its own NAT guide explicitly says shared IPv4 ports 80 and 443 belong to the host, so they cannot be bound by a free instance. Sources: https://vpsfree.io/terms and https://vpsfree.io/blog/what-is-nat-vps
+- **KmerHosting:** official Free VPS docs state the free LXC receives one SSH port on the shared public IPv4 and HTTPS through its Domains tab. It does not offer an arbitrary public TCP/80 listener. Source: https://kmerhosting.com/docs/services/free-vps
+- **TheUltraHost:** free student VPS is KVM but uses IPv6 plus 20 NAT IPv4 ports; it does not document fixed public TCP/80, and eligibility requires student verification. Source: https://theultrahost.com/free-vps
+- **Simafri:** free VPS uses a provider front end to serve customer-owned, verified domains over HTTP/HTTPS; domain ownership is required and the front end does not document arbitrary Host routing. Source: https://www.simafri.com/en/free-vps/
+- **GratisVPS:** excluded by the user's explicit instruction; do not revisit or recommend it.
+- Verdict: none of these is a viable replacement for a public IPv4:80 listener accepting the original unowned Host header. No account was created and no payment or DNS change was made.
+
 ## Current conclusion
 
 No newly checked provider is verified to meet all requirements. Keep the GitHub Actions Apache :80 workflow as the origin-side test. Do not change Wii DNS, deploy exploit content to a public relay, or claim public Wii compatibility until an external synthetic request using Host `cfh.wapp.wii.com` succeeds over plain HTTP on public TCP/80.
